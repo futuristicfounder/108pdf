@@ -22,8 +22,8 @@
 	"workers_dev": false,
 	"preview_urls": false,
 	"routes": [
-		// www.108pdf.com is served by the tiny redirect Worker in www-redirect/.
-		{ "pattern": "108pdf.com", "custom_domain": true }
+		{ "pattern": "108pdf.com", "custom_domain": true },
+		{ "pattern": "www.108pdf.com", "custom_domain": true }
 	],
 	"observability": {
 		"enabled": true
