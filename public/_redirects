@@ -15,3 +15,5 @@
 /ko/* /:splat 301
 /it /  301
 /it/* /:splat 301
+# Trailing slash: permanent redirect (the platform default is 307).
+/:slug/ /:slug 301
