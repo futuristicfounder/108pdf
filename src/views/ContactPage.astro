@@ -19,4 +19,5 @@ const c = pagesFor(getLangFromUrl(Astro.url)).contact;
     {c.details.map((d) => <li>{d}</li>)}
   </ul>
   <p>{c.note}</p>
+  {c.why && <p>{c.why}</p>}
 </ProsePage>

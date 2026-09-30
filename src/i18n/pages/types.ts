@@ -19,5 +19,6 @@ export interface PagesCopy {
     detailsH: string;
     details: string[];
     note: string;
+    why?: string;
   };
 }

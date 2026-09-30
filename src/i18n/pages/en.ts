@@ -61,6 +61,7 @@ const pages: PagesCopy = {
     detailsH: 'Helpful details to include',
     details: ['The tool you used and the page link', 'Your browser and device, for example Chrome on Android', 'For exam presets: the exam name and a link to the official notification'],
     note: 'Please do not email us your documents. Our tools never need them.',
+    why: 'Every message is read by a real person, not a bot. Bug reports get fixed first, popular tool requests go on the build list, and new exam presets are added as soon as we can check the official notification. The more detail you send, the faster we can help. You will never be asked to upload a file, pay, or share a password, and we will never sell or share your email address.',
   },
 };
 
