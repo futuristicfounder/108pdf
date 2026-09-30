@@ -32,7 +32,7 @@ const pages: PagesCopy = {
 <li>If you drop a file on the home page and choose a tool, the file is passed to that tool through your browser's IndexedDB and deleted as soon as the tool opens it.</li>
 </ul>
 <h2>Analytics and logs</h2>
-<p>Our hosting provider keeps standard server logs, such as IP address, browser type and pages requested, for security and reliability. If we add analytics, we will use a privacy-friendly service without cross-site tracking and update this page.</p>
+<p>Our hosting provider keeps standard server logs, such as IP address, browser type and pages requested, for security and reliability. We also use Google Analytics to count visits and see which pages are popular. It receives page views, approximate location and device and browser details, and sets cookies to do so. It never receives your files or their contents, because those stay in your browser. You can block it with a browser extension or by disabling cookies.</p>
 <h2>Pro (upcoming)</h2>
 <p>Some future Pro tools will need to upload a file to our servers. Those tools will say so clearly before you add a file, and files will be deleted automatically after processing.</p>
 <h2>Contact</h2>
