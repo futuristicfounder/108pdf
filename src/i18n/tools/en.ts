@@ -53,7 +53,7 @@ const copy: ToolCopy = {
     'extract-pages-from-pdf': {
       name: 'Extract PDF Pages',
       short: 'Pull selected pages out of a PDF into a new file.',
-      title: 'Extract Pages from PDF Online Free | 108pdf',
+      title: 'Extract Pages from PDF Online Free, Save as New PDF | 108pdf',
       description: 'Select the pages you need from a PDF and save them as a new file. Free, with no upload and no watermark. Works on phone and desktop.',
       h1: 'Extract pages from a PDF',
       lead: 'Pick the pages you need and save them as one new PDF.',
@@ -88,7 +88,7 @@ const copy: ToolCopy = {
     'pdf-to-png': {
       name: 'PDF to PNG',
       short: 'Export PDF pages as lossless PNG images.',
-      title: 'PDF to PNG Converter Online Free | 108pdf',
+      title: 'PDF to PNG Converter Online Free, Every Page | 108pdf',
       description: 'Convert PDF pages into lossless PNG images at the resolution you choose. One PNG per page, free, with no upload and no watermark.',
       h1: 'Convert PDF to PNG',
       lead: 'Export every page as a crisp, lossless PNG.',
@@ -145,7 +145,7 @@ const copy: ToolCopy = {
     'add-page-numbers-to-pdf': {
       name: 'Add Page Numbers',
       short: 'Number the pages of a PDF in the position you choose.',
-      title: 'Add Page Numbers to PDF Online Free | 108pdf',
+      title: 'Add Page Numbers to PDF Online Free, Any Position | 108pdf',
       description: 'Insert page numbers into a PDF. Choose position, format like "Page 1 of 10" and starting number. Runs in your browser, so your PDF is never uploaded.',
       h1: 'Add page numbers to a PDF',
       lead: 'Number your pages with the position and style you want.',
@@ -154,7 +154,7 @@ const copy: ToolCopy = {
     'add-watermark-to-pdf': {
       name: 'Watermark PDF',
       short: 'Stamp text like CONFIDENTIAL or your name across pages.',
-      title: 'Add Watermark to PDF Online Free | 108pdf',
+      title: 'Add Watermark to PDF Online Free, Text or Image | 108pdf',
       description: 'Add a text watermark to every page of a PDF. Set the text, size, opacity and angle. Private, fast and free, with nothing uploaded.',
       h1: 'Add a watermark to a PDF',
       lead: 'Protect documents with a text stamp on every page.',
@@ -500,7 +500,7 @@ const copy: ToolCopy = {
     'motion-blur': {
       name: 'Motion Blur',
       short: 'Add a speed streak in any direction.',
-      title: 'Motion Blur Effect Online Free | 108pdf',
+      title: 'Motion Blur Effect Online Free: Add Speed to Photos | 108pdf',
       description: 'Add a motion blur effect to photos, horizontal, vertical or diagonal, with adjustable angle and distance. Free, private and no upload.',
       h1: 'Add motion blur',
       lead: 'Make a photo look like it was taken on the move.',
@@ -682,7 +682,7 @@ const copy: ToolCopy = {
     'extract-images-from-pdf': {
       name: 'Extract Images from PDF',
       short: 'Save every picture inside a PDF at full resolution.',
-      title: 'Extract Images from PDF Online Free | 108pdf',
+      title: 'Extract Images from PDF Online Free, Full Quality | 108pdf',
       description: 'Pull all photos and graphics out of a PDF at their original resolution, as PNG or JPG. Download one by one or as a ZIP. No upload.',
       h1: 'Extract images from a PDF',
       lead: 'Every embedded picture is saved once, at its native size.',
@@ -738,7 +738,7 @@ const copy: ToolCopy = {
     'blur-face': {
       name: 'Blur Face',
       short: 'Blur faces in a photo to protect privacy.',
-      title: 'Blur Face in Photo Online Free | 108pdf',
+      title: 'Blur Face in Photo Online Free: Hide Faces | 108pdf',
       description: 'Blur faces in photos before posting. Mark each face with an oval and choose the blur strength. Free, private, no upload.',
       h1: 'Blur faces in a photo',
       lead: 'Drag an oval over each face to blur it.',
@@ -811,7 +811,7 @@ const copy: ToolCopy = {
     'png-to-ico': {
       name: 'PNG to ICO',
       short: 'Convert PNG or JPG to a Windows .ico icon.',
-      title: 'PNG to ICO Converter Online Free | 108pdf',
+      title: 'PNG to ICO Converter Online Free, Make Favicons | 108pdf',
       description: 'Create .ico files from PNG, JPG or WebP with every size from 16 to 256 pixels in one icon. Transparency is kept. Free and private.',
       h1: 'Convert PNG to ICO',
       lead: 'Make a multi-size Windows icon file from any image.',
@@ -829,7 +829,7 @@ const copy: ToolCopy = {
     'svg-to-jpg': {
       name: 'SVG to JPG',
       short: 'Convert SVG vector files to JPG.',
-      title: 'SVG to JPG Converter Online Free | 108pdf',
+      title: 'SVG to JPG Converter Online Free, Set Size | 108pdf',
       description: 'Convert SVG to JPG at any width, with a white background behind transparent areas. Batch convert many files in your browser. Free, with no upload.',
       h1: 'Convert SVG to JPG',
       lead: 'Turn logos and icons into JPG images for documents and forms.',
@@ -848,7 +848,7 @@ const copy: ToolCopy = {
     'image-to-base64': {
       name: 'Image to Base64',
       short: 'Encode an image as Base64 or a data URI.',
-      title: 'Image to Base64 Converter Online | 108pdf',
+      title: 'Image to Base64 Converter Online Free, Data URI | 108pdf',
       description: 'Convert PNG, JPG, WebP, GIF or SVG to a Base64 string, data URI, HTML img tag or CSS background. Copy in one click. Free, no upload.',
       h1: 'Convert an image to Base64',
       lead: 'Get ready-to-paste Base64, HTML and CSS for your image.',
@@ -857,7 +857,7 @@ const copy: ToolCopy = {
     'xml-to-csv': {
       name: 'XML to CSV',
       short: 'Convert XML records to a CSV spreadsheet.',
-      title: 'XML to CSV Converter Online Free | 108pdf',
+      title: 'XML to CSV Converter Online Free, Nothing Uploaded | 108pdf',
       description: 'Convert XML files to CSV for Excel or Google Sheets. The repeating record is detected for you and nested fields become columns.',
       h1: 'Convert XML to CSV',
       lead: 'Each repeating XML element becomes a row, and its fields become columns.',
@@ -866,7 +866,7 @@ const copy: ToolCopy = {
     'xml-to-json': {
       name: 'XML to JSON',
       short: 'Convert XML to readable JSON.',
-      title: 'XML to JSON Converter Online Free | 108pdf',
+      title: 'XML to JSON Converter Online Free, Nothing Uploaded | 108pdf',
       description: 'Convert XML files to JSON. Attributes, text and repeated elements are mapped cleanly. Free, in your browser, and your file is never uploaded.',
       h1: 'Convert XML to JSON',
       lead: 'Get JSON you can use in code and APIs straight away.',

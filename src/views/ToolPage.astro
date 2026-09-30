@@ -57,7 +57,7 @@ if (!isSoon) {
     operatingSystem: 'Any (runs in the browser)',
     browserRequirements: 'Requires JavaScript and a modern browser',
     isAccessibleForFree: true,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     publisher: { '@type': 'Organization', name: '108pdf', url: `${site}/` },
   });
   if (t.steps.length)
@@ -180,6 +180,17 @@ if (!isSoon) {
                 ))}
               </>
             ))}
+          </article>
+        )
+      }
+
+      {
+        !isSoon && (
+          <article class="prose-108 mt-6 max-w-[72ch]">
+            <h2>{tr('tool.whyH', { name: t.name })}</h2>
+            <p>{tr('tool.why1', { name: t.name })}</p>
+            <p>{tr('tool.why2', { name: t.name })}</p>
+            <p>{tr('tool.why3', { name: t.name })}</p>
           </article>
         )
       }

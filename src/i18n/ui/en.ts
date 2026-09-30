@@ -179,6 +179,10 @@ const en = {
   'tool.steps': '{name} in 3 steps',
   'tool.howTo': 'How to use {name}',
   'tool.related': 'Related tools',
+  'tool.whyH': 'Why use {name} on 108pdf',
+  'tool.why1': '{name} runs entirely in your browser. Your file is opened by your own device, processed there and saved back to you, so it is never uploaded to a server and never stored by us. That makes it safe for ID cards, exam forms, contracts and any other document you would rather keep private.',
+  'tool.why2': 'There is no account to create, no watermark on the result and no daily limit. You can process as many files as you like, one after another, and the tool keeps working even on a slow connection once the page has loaded.',
+  'tool.why3': 'If the result is not what you expected, change the options and run {name} again on the same file. Nothing is lost, and your original file is never touched. Use the related tools below to continue the job, for example to resize, convert or merge the output.',
   'tool.seeAll': 'See all',
 
   // Tool app shell
@@ -560,7 +564,7 @@ const en = {
   'opt.enhBw': 'Black and white',
 
   // Pricing
-  'pricing.title': 'Pricing: Free Forever Tools and 108pdf Pro',
+  'pricing.title': 'Pricing: 108pdf Is Free Forever, Pro Plan Coming Soon',
   'pricing.description': 'All {n} browser tools on 108pdf are free forever, with no sign-up, watermark or upload. A Pro plan with extra features is coming soon.',
   'pricing.h1a': 'Free for everyday tasks.',
   'pricing.h1b': 'Pro when you need more.',

@@ -6,7 +6,7 @@ import type { PagesCopy } from './types';
  */
 const pages: PagesCopy = {
   about: {
-    title: 'About 108pdf: Private, Fast File Tools',
+    title: 'About 108pdf: Private, Fast, Free Online File Tools',
     description: '108pdf builds free PDF and image tools that run in your browser, so your documents and photos never leave your device. Free, fast and private.',
     h1: 'About 108pdf',
     html: `<p>108pdf is a set of {n} free tools for the small file jobs that eat up your day: getting a photo under 50KB for an exam form, merging certificates into one PDF, or turning a screenshot into a JPG.</p>
