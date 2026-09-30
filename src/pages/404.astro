@@ -17,7 +17,10 @@ const picks = ['compress-image-to-50kb', 'merge-pdf', 'ssc-photo-resize'].map((s
       <a href="/" class="btn btn-ghost btn-lg">Go home</a>
     </div>
   </section>
-  <section class="container-page mt-14 grid max-w-[1000px] gap-3 sm:grid-cols-3">
-    {picks.map((t) => <ToolCard tool={t} />)}
+  <section class="container-page mt-14 max-w-[1000px]" aria-labelledby="nf-popular">
+    <h2 id="nf-popular" class="text-center text-[20px] font-semibold tracking-display">Popular free tools</h2>
+    <div class="mt-4 grid gap-3 sm:grid-cols-3">
+      {picks.map((t) => <ToolCard tool={t} />)}
+    </div>
   </section>
 </Layout>

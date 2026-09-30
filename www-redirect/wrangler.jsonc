@@ -1,0 +1,10 @@
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	// Redirects www.108pdf.com to the canonical apex. Deploy: npx wrangler deploy -c www-redirect/wrangler.jsonc
+	"name": "108pdf-www",
+	"main": "index.ts",
+	"compatibility_date": "2026-09-26",
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [{ "pattern": "www.108pdf.com", "custom_domain": true }]
+}

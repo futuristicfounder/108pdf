@@ -22,8 +22,8 @@
 	"workers_dev": false,
 	"preview_urls": false,
 	"routes": [
-		{ "pattern": "108pdf.com", "custom_domain": true },
-		{ "pattern": "www.108pdf.com", "custom_domain": true }
+		// www.108pdf.com 301s here via the tiny Worker in www-redirect/ (one host, no duplicate content).
+		{ "pattern": "108pdf.com", "custom_domain": true }
 	],
 	"observability": {
 		"enabled": true
