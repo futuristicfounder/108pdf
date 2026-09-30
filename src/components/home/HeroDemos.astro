@@ -136,7 +136,7 @@ const href = (s: string) => localizePath(`/${s}`, lang);
   .hill-b { right: -12%; background: #0b7a4d; clip-path: polygon(0 100%, 55% 30%, 100% 100%); }
   .size { position: absolute; left: 0; right: 0; bottom: 17%; height: 22px; text-align: center; font-weight: 700; font-size: 15px; letter-spacing: -0.02em; }
   .size span { position: absolute; inset: 0; }
-  .size-before { color: var(--muted); opacity: 0; }
+  .size-before { color: color-mix(in srgb, var(--muted) 75%, var(--ink)); opacity: 0; }
   .size-after { color: var(--c); }
   .bar { position: absolute; left: 22%; right: 22%; bottom: 10%; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--c) 18%, transparent); }
   .bar span { display: block; height: 100%; width: 8%; border-radius: inherit; background: linear-gradient(90deg, var(--v1), var(--v2)); }

@@ -52,6 +52,7 @@ const jsonLd = [
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: '108pdf',
+    alternateName: ['108 PDF', '108pdf.com'],
     url: `${site}${localizePath('/', lang)}`,
     inLanguage: lang,
     potentialAction: { '@type': 'SearchAction', target: `${site}${localizePath('/tools', lang)}?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
@@ -219,7 +220,7 @@ const jpgUnder100 = toolBySlug.get('jpg-to-pdf-under-100kb');
             role="tab"
             id={`tab-${tab.key}`}
             aria-selected={i === 0 ? 'true' : 'false'}
-            aria-controls="trend-grid"
+            aria-controls="trend-panel"
             data-tab={tab.key}
             class:list={['trend-tab press flex shrink-0 items-center gap-2 rounded-full border border-hairline bg-canvas py-1.5 pr-4 pl-1.5 text-[14px] font-semibold text-ink-2 hover:border-hairline-strong', tab.key === 'all' ? 'cat-convert' : `cat-${tab.key}`]}
           >
@@ -230,7 +231,8 @@ const jpgUnder100 = toolBySlug.get('jpg-to-pdf-under-100kb');
       }
     </div>
 
-    <ul id="trend-grid" role="tabpanel" aria-labelledby="tab-all" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div id="trend-panel" role="tabpanel" aria-labelledby="tab-all">
+    <ul id="trend-grid" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {
         [...trending.values()].map(({ tool: x, cats }) => (
           <li data-cats={[...cats].join(' ')} hidden={!cats.has('all')}>
@@ -239,6 +241,7 @@ const jpgUnder100 = toolBySlug.get('jpg-to-pdf-under-100kb');
         ))
       }
     </ul>
+    </div>
   </section>
 
   <!-- Exam presets: the one dark tile on the page -->
@@ -380,7 +383,7 @@ const jpgUnder100 = toolBySlug.get('jpg-to-pdf-under-100kb');
       x.setAttribute('aria-selected', String(on));
       x.tabIndex = on ? 0 : -1;
     }
-    grid.setAttribute('aria-labelledby', tab.id);
+    document.getElementById('trend-panel')!.setAttribute('aria-labelledby', tab.id);
     for (const li of grid.children as HTMLCollectionOf<HTMLElement>) li.hidden = !li.dataset.cats!.split(' ').includes(tab.dataset.tab!);
     if (focus) tab.focus();
   };
