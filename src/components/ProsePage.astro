@@ -1,0 +1,24 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+
+interface Props {
+  title: string;
+  description: string;
+  h1: string;
+  updated?: string;
+  noindex?: boolean;
+}
+const { title, description, h1, updated, noindex } = Astro.props;
+const t = useTranslations(getLangFromUrl(Astro.url));
+---
+
+<Layout title={title} description={description} noindex={noindex}>
+  <article class="container-prose pt-14 sm:pt-20">
+    <h1 class="text-[38px] leading-[1.08] tracking-display sm:text-[48px]">{h1}</h1>
+    {updated && <p class="mt-3 text-[14px] text-muted">{t('prose.updated', { date: updated })}</p>}
+    <div class="prose-108 mt-8">
+      <slot />
+    </div>
+  </article>
+</Layout>

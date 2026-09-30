@@ -1,0 +1,86 @@
+---
+import type { Tool } from '../../data/types';
+import type { FieldDef } from '../../data/fields';
+import Segmented from './Segmented.astro';
+import Field from './Field.astro';
+import Toggle from './Toggle.astro';
+import { getLangFromUrl, useTranslations } from '../../i18n/utils';
+import en, { type UIKey } from '../../i18n/ui/en';
+
+/* Renders a declarative field list from src/data/fields.ts. */
+
+interface Props {
+  tool: Tool;
+  fields: FieldDef[];
+}
+const { tool: t, fields } = Astro.props;
+const tr = useTranslations(getLangFromUrl(Astro.url));
+const L = (k?: string) => (k ? (k in en ? tr(k as UIKey) : k) : undefined);
+const d = t.preset?.defaults ?? {};
+const val = <T,>(name: string, v: T) => (name in d ? (d[name] as unknown as T) : v);
+---
+
+{
+  fields.map((f) => {
+    switch (f.k) {
+      case 'hidden':
+        return <input type="hidden" name={f.name} value={val(f.name, f.value)} />;
+      case 'note':
+        return <p data-show={f.show} class="text-[14px] leading-relaxed text-ink-2">{L(f.text)}</p>;
+      case 'chips':
+        return (
+          <div data-show={f.show} class="-mt-2 flex flex-wrap gap-1.5">
+            {f.values.map((v) => (
+              <button type="button" class="chip px-3 py-1.5 text-[13px]" data-set={f.name} data-value={v}>
+                {v}
+                {f.suffix}
+              </button>
+            ))}
+          </div>
+        );
+      case 'toggle':
+        return <Toggle name={f.name} label={L(f.label)!} checked={val(f.name, !!f.checked)} help={L(f.help)} showIf={f.show} />;
+      case 'seg':
+        return <Segmented name={f.name} label={L(f.label)!} value={val(f.name, f.value)} showIf={f.show} options={f.options.map((o) => ({ value: o.value, label: L(o.label)! }))} />;
+      case 'select':
+        return (
+          <label class="block" data-show={f.show}>
+            <span class="field-label">{L(f.label)}</span>
+            <select name={f.name} class="field-input">
+              {f.options.map((o) => (
+                <option value={o.value} selected={String(o.value) === String(val(f.name, f.value ?? f.options[0].value))}>
+                  {L(o.label)}
+                </option>
+              ))}
+            </select>
+            {f.help && <span class="field-help">{L(f.help)}</span>}
+          </label>
+        );
+      case 'textarea':
+        return (
+          <label class="block" data-show={f.show}>
+            <span class="field-label">{L(f.label)}</span>
+            <textarea name={f.name} rows={f.rows ?? 5} class="field-input min-h-24 resize-y leading-relaxed" placeholder={L(f.placeholder)} set:text={val(f.name, f.value ?? '')} />
+            {f.help && <span class="field-help">{L(f.help)}</span>}
+          </label>
+        );
+      default:
+        return (
+          <Field
+            name={f.name}
+            label={L(f.label)!}
+            type={f.k}
+            value={val(f.name, f.value ?? '')}
+            min={f.min}
+            max={f.max}
+            step={f.step}
+            suffix={f.suffix}
+            help={L(f.help)}
+            placeholder={L(f.placeholder)}
+            showIf={f.show}
+            inputmode={f.k === 'text' ? 'text' : undefined}
+          />
+        );
+    }
+  })
+}

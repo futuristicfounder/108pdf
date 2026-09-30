@@ -1,0 +1,30 @@
+---
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+
+interface Props {
+  items: { href: string; label: string }[];
+}
+const { items } = Astro.props;
+const t = useTranslations(getLangFromUrl(Astro.url));
+---
+
+<nav aria-label={t('crumbs.label')}>
+  <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+    {
+      items.map((it, i) => (
+        <li class="flex items-center gap-2">
+          {i > 0 && <span aria-hidden="true">/</span>}
+          {i < items.length - 1 ? (
+            <a href={it.href} class="text-primary hover:underline">
+              {it.label}
+            </a>
+          ) : (
+            <span aria-current="page" class="text-ink-2">
+              {it.label}
+            </span>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</nav>

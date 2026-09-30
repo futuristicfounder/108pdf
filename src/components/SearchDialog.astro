@@ -1,0 +1,84 @@
+---
+import { Icon } from 'astro-icon/components';
+import { getCatalog } from '../data/tools';
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const { toolBySlug } = getCatalog(lang);
+const popular = ['compress-image-to-20kb', 'merge-pdf', 'ssc-photo-resize', 'pdf-to-jpg', 'passport-size-photo', 'compress-pdf-to-100kb']
+  .map((s) => toolBySlug.get(s)?.name)
+  .filter(Boolean) as string[];
+---
+
+<dialog
+  id="search-dialog"
+  aria-label={t('search.label')}
+  class="m-0 mx-auto mt-[10vh] w-[min(640px,calc(100%-2rem))] max-w-none rounded-card border border-hairline bg-canvas p-0 text-ink backdrop:bg-black/30 backdrop:backdrop-blur-sm"
+>
+  <div class="flex items-center gap-3 border-b border-hairline px-4">
+    <Icon name="ph:magnifying-glass" class="size-5 shrink-0 text-muted" />
+    <label for="search-input" class="sr-only">{t('search.label')}</label>
+    <input
+      id="search-input"
+      type="search"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder={t('search.placeholder')}
+      class="h-14 w-full bg-transparent text-[17px] text-ink placeholder:text-muted focus:outline-none"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="search-results"
+    />
+    <button type="button" data-close class="press rounded-md bg-parchment px-2 py-1 text-[12px] text-muted">Esc</button>
+  </div>
+  <ul id="search-results" role="listbox" class="max-h-[60vh] overflow-y-auto p-2"></ul>
+  <p id="search-empty" class="px-5 pt-2 pb-6 text-[14px] text-muted" hidden>{t('search.empty')}</p>
+  <div id="search-hints" class="px-5 pt-3 pb-5">
+    <p class="text-[13px] font-semibold text-muted">{t('search.popular')}</p>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {popular.map((q) => (
+        <button type="button" class="chip" data-q={q.toLowerCase()}>{q}</button>
+      ))}
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { bindCombobox } from '../scripts/combobox';
+
+  const dialog = document.getElementById('search-dialog') as HTMLDialogElement;
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const list = document.getElementById('search-results') as HTMLUListElement;
+  const empty = document.getElementById('search-empty')!;
+  const hints = document.getElementById('search-hints')!;
+
+  bindCombobox(input, list, (state) => {
+    empty.hidden = state !== 'empty';
+    hints.hidden = state !== 'idle';
+  });
+
+  function open() {
+    if (!dialog.open) dialog.showModal();
+    input.select();
+  }
+  document.querySelectorAll('[data-open-search]').forEach((b) => b.addEventListener('click', open));
+  dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  dialog.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) =>
+    b.addEventListener('click', () => {
+      input.value = b.dataset.q!;
+      input.dispatchEvent(new Event('input'));
+      input.focus();
+    }),
+  );
+  document.addEventListener('keydown', (e) => {
+    const typing = (e.target as HTMLElement)?.closest('input, textarea, [contenteditable]');
+    if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
+      e.preventDefault();
+      open();
+    }
+  });
+</script>

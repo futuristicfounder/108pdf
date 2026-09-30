@@ -1,0 +1,22 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  checked?: boolean;
+  help?: string;
+  showIf?: string;
+}
+const { name, label, checked = false, help, showIf } = Astro.props;
+---
+
+<label data-show={showIf} class="flex cursor-pointer items-start gap-3">
+  <input type="checkbox" name={name} checked={checked} class="peer sr-only" />
+  <span
+    aria-hidden="true"
+    class="relative mt-0.5 h-6 w-10 shrink-0 rounded-full bg-hairline-strong transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-hover after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
+  ></span>
+  <span>
+    <span class="block text-[15px] font-semibold text-ink">{label}</span>
+    {help && <span class="block text-[13px] text-muted">{help}</span>}
+  </span>
+</label>

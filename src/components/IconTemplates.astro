@@ -1,0 +1,12 @@
+---
+import { Icon } from 'astro-icon/components';
+const names = ['arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'arrow-clockwise', 'trash', 'x', 'file-pdf', 'image', 'check-circle', 'warning-circle', 'download-simple', 'file', 'file-text', 'file-zip', 'file-csv', 'code', 'copy', 'plus', 'camera'];
+---
+
+{
+  names.map((n) => (
+    <template id={`i-${n}`}>
+      <Icon name={`ph:${n}`} class="size-4 shrink-0" />
+    </template>
+  ))
+}

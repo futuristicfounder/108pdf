@@ -1,0 +1,20 @@
+# Office-to-PDF pages run LibreOffice with threads, which needs cross-origin isolation.
+# Keep in sync with OFFICE_PAGES in scripts/office-dev.mjs.
+/word-to-pdf
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+/excel-to-pdf
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+/ppt-to-pdf
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+# AI models for Remove Background / Upscale (scripts/models.mjs). Rename the file to change it.
+/models/*
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+
+# Hashed build assets never change.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,0 +1,108 @@
+---
+import { Icon } from 'astro-icon/components';
+import Layout from '../layouts/Layout.astro';
+import Sidebar from './Sidebar.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import ToolCard from './ToolCard.astro';
+import Faq from './Faq.astro';
+import { getCatalog } from '../data/tools';
+import type { Category, Tool } from '../data/types';
+import { getLangFromUrl, localizePath, useTranslatedPath, useTranslations } from '../i18n/utils';
+
+interface Props {
+  category: Category;
+}
+const { category } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const lp = useTranslatedPath(lang);
+const { categories, toolsIn } = getCatalog(lang);
+const cat = categories[category];
+const all = toolsIn(category);
+const site = Astro.site!.toString().replace(/\/$/, '');
+
+const isSizeVariant = (t: Tool) => /-to-\d+(kb|mb)$|-under-\d+(kb|mb)$/.test(t.slug);
+const free = all.filter((t) => t.tier === 'free');
+const soon = all.filter((t) => t.tier === 'soon');
+
+let groups: { title: string; tools: Tool[]; chips?: boolean }[] = [];
+if (category === 'exam') {
+  const byExam = new Map<string, Tool[]>();
+  for (const tool of free) {
+    const key = tool.group ?? t('cat.handy');
+    byExam.set(key, [...(byExam.get(key) ?? []), tool]);
+  }
+  groups = [...byExam].map(([title, tools]) => ({ title, tools }));
+} else {
+  groups = [{ title: cat.popular, tools: free.filter((t) => !isSizeVariant(t)) }];
+  const sizes = free.filter(isSizeVariant);
+  if (sizes.length) groups.push({ title: t('cat.sizes'), tools: sizes, chips: true });
+}
+if (soon.length) groups.push({ title: t('cat.pro'), tools: soon });
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: cat.h1,
+    url: `${site}${localizePath(`/${cat.slug}`, lang)}`,
+    description: cat.description,
+    inLanguage: lang,
+    hasPart: free.slice(0, 30).map((t) => ({ '@type': 'WebApplication', name: t.name, url: `${site}${localizePath(`/${t.slug}`, lang)}` })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: cat.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<Layout title={cat.title} description={cat.description} path={`/${cat.slug}`} jsonLd={jsonLd}>
+  <div class="container-page side-shell pt-6">
+    <Sidebar category={category} />
+    <div class="min-w-0">
+      <Breadcrumbs items={[{ href: lp('/'), label: t('crumbs.home') }, { href: lp(`/${cat.slug}`), label: cat.name }]} />
+      <header class:list={['cat-card relative mt-5 mb-10 overflow-hidden rounded-[28px] p-7 text-white sm:p-10', `cat-${category}`]}>
+        <Icon name={cat.icon} class="cat-ghost pointer-events-none absolute -top-6 -right-6 size-44 opacity-[0.14] sm:size-56" />
+        <span class="relative grid size-12 place-items-center rounded-[14px] bg-white/20 ring-1 ring-white/30"><Icon name={cat.icon} class="size-6" /></span>
+        <h1 class="relative mt-4 max-w-3xl text-[34px] leading-[1.08] tracking-display text-white sm:text-[48px]">{cat.h1}. <span class="text-white/75">{t('cat.accent')}</span></h1>
+        <p class="relative mt-3 max-w-[60ch] text-[17px] text-white/90 sm:text-[19px]">{cat.lead}</p>
+        <p class="relative mt-5 inline-flex rounded-full bg-white/20 px-3 py-1 text-[13px] font-semibold">{t('home.catCount', { n: all.length })}</p>
+      </header>
+
+      <div class="grid gap-14">
+        {
+          groups.map((g) => (
+            <section>
+              <h2 class="mb-5 text-[22px] tracking-display sm:text-[26px]">{g.title}</h2>
+              {g.chips ? (
+                <ul class="flex flex-wrap gap-2">
+                  {g.tools.map((tool) => (
+                    <li>
+                      <a href={lp(`/${tool.slug}`)} class="chip py-2.5 text-[14px]">
+                        {tool.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {g.tools.map((tool) => (
+                    <ToolCard tool={tool} showCategory={false} />
+                  ))}
+                </div>
+              )}
+            </section>
+          ))
+        }
+      </div>
+
+      <article class="prose-108 mt-16 max-w-[72ch]">
+        <h2>{t('cat.about')}</h2>
+        {cat.intro.map((p) => <p>{p}</p>)}
+      </article>
+      <div class="mt-12 max-w-[820px]"><Faq faqs={cat.faqs} /></div>
+    </div>
+  </div>
+</Layout>

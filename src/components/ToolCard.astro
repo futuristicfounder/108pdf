@@ -1,0 +1,51 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Tool } from '../data/types';
+import { getCatalog } from '../data/tools';
+import { getLangFromUrl, localizePath, useTranslations } from '../i18n/utils';
+
+interface Props {
+  tool: Tool;
+  showCategory?: boolean;
+  /** Small "Hot" flag for the most used tools. */
+  hot?: boolean;
+}
+const { tool: t, showCategory = true, hot = false } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const tr = useTranslations(lang);
+const { categories } = getCatalog(lang);
+---
+
+<article class:list={['flash group relative flex h-full gap-4 rounded-card border border-hairline bg-canvas p-5', `cat-${t.category}`]} data-tool={t.slug}>
+  <span class="flash-icon cat-solid size-12">
+    <Icon name={t.icon} class="size-6" />
+  </span>
+  <div class="min-w-0 flex-1 pr-6">
+    <p class="flex items-center gap-2 text-[12px] font-semibold">
+      {showCategory && <span class="cat-text">{categories[t.category].name}</span>}
+      {
+        hot && (
+          <span class="inline-flex items-center gap-0.5 rounded-full bg-[#fff1e6] px-1.5 py-px text-[11px] text-[#c2410c] dark:bg-[#3a2212] dark:text-[#ffb27a]">
+            <Icon name="ph:fire-fill" class="size-3" />
+            {tr('badge.hot')}
+          </span>
+        )
+      }
+    </p>
+    <h3 class="mt-0.5 flex flex-wrap items-center gap-2 text-[17px] leading-snug font-semibold tracking-[-0.01em]">
+      <a href={localizePath(`/${t.slug}`, lang)} class="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none">{t.name}</a>
+      {t.tier === 'soon' && <span class="badge-soon">{tr('badge.soon')}</span>}
+    </h3>
+    <p class="mt-1 text-[14px] leading-snug text-muted">{t.short}</p>
+  </div>
+  <button
+    type="button"
+    data-fav={t.slug}
+    aria-pressed="false"
+    aria-label={tr('card.addFav', { name: t.name })}
+    class="press absolute top-3.5 right-3.5 z-10 grid size-9 place-items-center rounded-full text-muted hover:bg-parchment hover:text-ink aria-pressed:text-[#f5a300]"
+  >
+    <Icon name="ph:star" class="size-[18px] group-has-[[aria-pressed=true]]:hidden" />
+    <Icon name="ph:star-fill" class="hidden size-[18px] group-has-[[aria-pressed=true]]:block" />
+  </button>
+</article>

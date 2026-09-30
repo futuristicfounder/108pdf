@@ -1,0 +1,496 @@
+---
+import type { Tool } from '../../data/types';
+import Segmented from './Segmented.astro';
+import Field from './Field.astro';
+import Toggle from './Toggle.astro';
+import EditOptions from './EditOptions.astro';
+import TextOptions from './TextOptions.astro';
+import GenericOptions from './GenericOptions.astro';
+import { fieldsFor } from '../../data/fields';
+import { getLangFromUrl, useTranslations } from '../../i18n/utils';
+
+interface Props {
+  tool: Tool;
+}
+const { tool: t } = Astro.props;
+const tr = useTranslations(getLangFromUrl(Astro.url));
+const p = t.preset ?? {};
+const e = t.engine;
+const generic = fieldsFor(e, p);
+
+const kbChips = [10, 20, 50, 100, 200, 500];
+const pdfKbChips = [100, 200, 500, 1024, 2048];
+const increaseChips = [20, 50, 100, 200, 500, 1024, 2048];
+const today = new Date();
+const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+const fmtUnit = (u?: string) => (u === 'in' ? 'in' : u ?? 'px');
+const presetSummary = (() => {
+  if (e !== 'img-resize' || !p.lockUnit) return '';
+  const parts: string[] = [];
+  if (p.fit === 'bounds') parts.push(tr('opt.perSide', { min: p.minSide!, max: p.maxSide! }));
+  else if (p.width && p.height) parts.push(`${p.width} x ${p.height} ${fmtUnit(p.unit)}`);
+  if (p.dpi && p.unit !== 'px') parts.push(`${p.dpi} DPI`);
+  else if (p.dpi) parts.push(`${p.dpi} DPI`);
+  if (p.minKB && p.maxKB) parts.push(`${p.minKB}-${p.maxKB} KB`);
+  else if (p.maxKB) parts.push(tr('opt.maxKb', { n: p.maxKB }));
+  parts.push('JPG');
+  return parts.join(', ');
+})();
+---
+
+<form id="tool-options" class="grid gap-5" autocomplete="off" onsubmit="return false">
+  {generic && <GenericOptions tool={t} fields={generic} />}
+
+  {
+    e === 'img-compress' && (
+      <>
+        <Segmented
+          name="mode"
+          label={tr('opt.compressBy')}
+          value={p.maxKB ? 'target' : 'quality'}
+          options={[
+            { value: 'target', label: tr('opt.targetKb') },
+            { value: 'quality', label: tr('opt.quality') },
+          ]}
+        />
+        <Field name="maxKB" label={tr('opt.maxSize')} value={p.maxKB ?? 100} min={2} step="any" suffix="KB" showIf="mode=target" />
+        <div data-show="mode=target" class="-mt-2 flex flex-wrap gap-1.5">
+          {kbChips.map((k) => (
+            <button type="button" class="chip px-3 py-1.5 text-[13px]" data-set="maxKB" data-value={k}>
+              {k} KB
+            </button>
+          ))}
+        </div>
+        {p.minKB ? <Field name="minKB" label={tr('opt.minSize')} value={p.minKB} min={0} step="any" suffix="KB" showIf="mode=target" help={tr('opt.minHelp')} /> : <input type="hidden" name="minKB" value="0" />}
+        <Field name="quality" label={tr('opt.quality')} type="range" value={p.quality ? Math.round(p.quality * 100) : 75} min={10} max={100} step={1} suffix="%" showIf="mode=quality" />
+        <Segmented
+          name="format"
+          label={tr('opt.outFormat')}
+          value={p.format ?? 'keep'}
+          showIf="mode=quality"
+          options={[
+            { value: 'keep', label: tr('opt.sameAsInput') },
+            { value: 'jpeg', label: 'JPG' },
+            { value: 'webp', label: 'WebP' },
+          ]}
+        />
+      </>
+    )
+  }
+
+  {e === 'img-edit' && <EditOptions tool={t} />}
+
+  {e === 'img-text' && <TextOptions tool={t} />}
+
+  {
+    e === 'img-dpi' && (
+      <>
+        <input type="hidden" name="op" value={p.op ?? 'set'} />
+        {p.op === 'check' ? (
+          <p class="text-[15px] text-ink-2">{tr('opt.dpiCheckNote')}</p>
+        ) : (
+          <>
+            <Field name="dpi" label={tr('opt.newDpi')} value={p.defaults?.dpi as number ?? 300} min={1} max={65535} step={1} suffix="DPI" />
+            <div class="-mt-2 flex flex-wrap gap-1.5">
+              {[72, 96, 150, 200, 300, 600].map((k) => (
+                <button type="button" class="chip px-3 py-1.5 text-[13px]" data-set="dpi" data-value={k}>
+                  {k}
+                </button>
+              ))}
+            </div>
+            <p class="text-[13px] text-muted">{tr('opt.dpiNote')}</p>
+          </>
+        )}
+      </>
+    )
+  }
+
+  {
+    e === 'img-increase' && (
+      <>
+        <Field name="targetKB" label={tr('opt.increaseTo')} value={p.targetKB ?? 50} min={1} max={51200} step="any" suffix="KB" />
+        <div class="-mt-2 flex flex-wrap gap-1.5">
+          {increaseChips.map((k) => (
+            <button type="button" class="chip px-3 py-1.5 text-[13px]" data-set="targetKB" data-value={k}>
+              {k >= 1024 ? `${k / 1024} MB` : `${k} KB`}
+            </button>
+          ))}
+        </div>
+        <Toggle name="enlarge" label={tr('opt.enlarge')} checked={!!p.enlarge} help={tr('opt.enlargeHelp')} />
+        <p class="text-[13px] text-muted">{tr('opt.increaseNote')}</p>
+      </>
+    )
+  }
+
+  {
+    e === 'img-resize' && (
+      <>
+        {presetSummary && (
+          <div class="rounded-pearl bg-primary-soft p-4">
+            <p class="text-[13px] font-semibold text-primary">{tr('opt.presetApplied')}</p>
+            <p class="mt-0.5 text-[15px] text-ink">{presetSummary}</p>
+          </div>
+        )}
+        <details open={!p.lockUnit}>
+          {p.lockUnit && <summary class="text-[14px] text-primary hover:underline">{tr('opt.changeSettings')}</summary>}
+          <div class:list={['grid gap-5', p.lockUnit && 'mt-5']}>
+            <Segmented
+              name="unit"
+              label={tr('opt.unit')}
+              value={p.unit ?? 'px'}
+              options={[
+                { value: 'px', label: 'px' },
+                { value: 'cm', label: 'cm' },
+                { value: 'mm', label: 'mm' },
+                { value: 'in', label: tr('opt.inch') },
+                { value: '%', label: '%' },
+              ]}
+            />
+            <div class="grid grid-cols-2 gap-3" data-show="fit!=bounds">
+              <Field name="width" label={tr('opt.width')} value={p.width ?? ''} min={0} step="any" placeholder={tr('opt.auto')} />
+              <Field name="height" label={tr('opt.height')} value={p.height ?? ''} min={0} step="any" placeholder={tr('opt.auto')} showIf="unit!=%" />
+            </div>
+            <Field name="dpi" label="DPI" value={p.dpi ?? 300} min={50} max={1200} step={1} showIf="unit=cm|mm|in" help={tr('opt.dpiHelp')} />
+            <label class="block" data-show="fit!=bounds">
+              <span class="field-label">{tr('opt.whenShape')}</span>
+              <select name="fit" class="field-input">
+                <option value="scale" selected={(p.fit ?? 'scale') === 'scale'}>{tr('opt.fitScale')}</option>
+                <option value="cover" selected={p.fit === 'cover'}>{tr('opt.fitCover')}</option>
+                <option value="contain" selected={p.fit === 'contain'}>{tr('opt.fitContain')}</option>
+                <option value="stretch" selected={p.fit === 'stretch'}>{tr('opt.fitStretch')}</option>
+                {p.fit === 'bounds' && <option value="bounds" selected>{tr('opt.fitBounds')}</option>}
+              </select>
+            </label>
+            <Field name="maxKB" label={tr('opt.maxFile')} value={p.maxKB ?? ''} min={0} step="any" suffix="KB" placeholder={tr('opt.noLimit')} />
+            <Field name="minKB" label={tr('opt.minFile')} value={p.minKB ?? ''} min={0} step="any" suffix="KB" placeholder={tr('opt.none')} />
+            <Segmented
+              name="format"
+              label={tr('opt.format')}
+              value={p.format ?? 'keep'}
+              options={[
+                { value: 'keep', label: tr('opt.same') },
+                { value: 'jpeg', label: 'JPG' },
+                { value: 'png', label: 'PNG' },
+                { value: 'webp', label: 'WebP' },
+              ]}
+            />
+          </div>
+        </details>
+        <input type="hidden" name="keepAspect" value="true" />
+        <input type="hidden" name="minSide" value={p.minSide ?? 350} />
+        <input type="hidden" name="maxSide" value={p.maxSide ?? 1000} />
+        {(p.caption || p.lockUnit) && p.fit === 'cover' && (
+          <div class="grid gap-4 rounded-pearl border border-hairline p-4">
+            <Toggle name="caption" label={tr('opt.caption')} checked={!!p.caption} help={tr('opt.captionHelp')} />
+            <Field name="captionName" label={tr('opt.name')} type="text" value="" placeholder={tr('opt.namePh')} showIf="caption=true" inputmode="text" />
+            <Field name="captionDate" label={tr('opt.dateTaken')} type="text" value={dateStr} showIf="caption=true" inputmode="text" />
+          </div>
+        )}
+      </>
+    )
+  }
+
+  {
+    e === 'img-convert' &&
+      (p.format === 'keep' ? (
+        <>
+          <input type="hidden" name="format" value="keep" />
+          <p class="text-[15px] text-ink-2">{tr('opt.exifNote')}</p>
+        </>
+      ) : (
+        <>
+          <Segmented
+            name="format"
+            label={tr('opt.convertTo')}
+            value={p.format ?? 'jpeg'}
+            options={[
+              { value: 'jpeg', label: 'JPG' },
+              { value: 'png', label: 'PNG' },
+              { value: 'webp', label: 'WebP' },
+            ]}
+          />
+          <Field name="quality" label={tr('opt.quality')} type="range" value={92} min={40} max={100} step={1} suffix="%" showIf="format!=png" />
+        </>
+      ))
+  }
+
+  {
+    e === 'img-crop' && (
+      <>
+        <input type="hidden" name="shape" value={p.shape ?? 'rect'} />
+        {p.shape !== 'circle' && (
+          <Segmented
+            name="aspect"
+            label={tr('opt.ratio')}
+            value="free"
+            options={[
+              { value: 'free', label: tr('opt.free') },
+              { value: '1:1', label: tr('opt.square') },
+              { value: '4:5', label: '4:5' },
+              { value: '3:4', label: '3:4' },
+              { value: '7:9', label: tr('opt.passport') },
+              { value: '16:9', label: '16:9' },
+              { value: '9:16', label: '9:16' },
+            ]}
+          />
+        )}
+        {p.shape !== 'circle' && (
+          <Segmented
+            name="format"
+            label={tr('opt.format')}
+            value="keep"
+            options={[
+              { value: 'keep', label: tr('opt.same') },
+              { value: 'jpeg', label: 'JPG' },
+              { value: 'png', label: 'PNG' },
+            ]}
+          />
+        )}
+      </>
+    )
+  }
+
+  {
+    e === 'img-rotate' && (
+      <>
+        <Segmented
+          name="rotate"
+          label={tr('opt.rotate')}
+          value={(p.defaults?.rotate as number) ?? 90}
+          options={[
+            { value: 0, label: tr('opt.none') },
+            { value: 90, label: tr('opt.right90') },
+            { value: 180, label: '180°' },
+            { value: 270, label: tr('opt.left90') },
+          ]}
+        />
+        <Toggle name="flipH" label={tr('opt.flipH')} help={tr('opt.flipHHelp')} checked={!!p.defaults?.flipH} />
+        <Toggle name="flipV" label={tr('opt.flipV')} checked={!!p.defaults?.flipV} />
+      </>
+    )
+  }
+
+  {
+    e === 'img-join' && (
+      <>
+        <Segmented
+          name="direction"
+          label={tr('opt.layout')}
+          value={p.direction ?? 'vertical'}
+          options={[
+            { value: 'vertical', label: tr('opt.stacked') },
+            { value: 'horizontal', label: tr('opt.sideBySide') },
+          ]}
+        />
+        <Field name="gap" label={tr('opt.gap')} value={0} min={0} max={200} step={1} suffix="px" />
+        <Field name="maxKB" label={tr('opt.maxFile')} value={p.maxKB ?? ''} min={0} step="any" suffix="KB" placeholder={tr('opt.noLimit')} />
+      </>
+    )
+  }
+
+  {
+    e === 'img-to-pdf' && (
+      <>
+        {p.op === 'scan' ? (
+          <Segmented
+            name="enhance"
+            label={tr('opt.enhance')}
+            value="gray"
+            options={[
+              { value: 'gray', label: tr('opt.enhGray') },
+              { value: 'color', label: tr('opt.enhColor') },
+              { value: 'bw', label: tr('opt.enhBw') },
+              { value: 'none', label: tr('opt.none') },
+            ]}
+          />
+        ) : (
+          <input type="hidden" name="enhance" value="none" />
+        )}
+        <Segmented
+          name="pageSize"
+          label={tr('opt.pageSize')}
+          value={p.pageSize ?? 'a4'}
+          options={[
+            { value: 'a4', label: 'A4' },
+            { value: 'letter', label: tr('opt.letter') },
+            { value: 'fit', label: tr('opt.sameAsImage') },
+          ]}
+        />
+        <Segmented
+          name="margin"
+          label={tr('opt.margin')}
+          value="small"
+          showIf="pageSize!=fit"
+          options={[
+            { value: 'none', label: tr('opt.none') },
+            { value: 'small', label: tr('opt.small') },
+          ]}
+        />
+        <Field name="maxKB" label={tr('opt.maxPdf')} value={p.maxKB ?? ''} min={0} step="any" suffix="KB" placeholder={tr('opt.noLimit')} />
+      </>
+    )
+  }
+
+  {e === 'pdf-merge' && <p class="text-[15px] text-ink-2">{tr('opt.mergeNote')}</p>}
+
+  {
+    e === 'pdf-split' &&
+      (p.splitMode === 'extract' ? (
+        <>
+          <input type="hidden" name="splitMode" value="extract" />
+          <Field name="ranges" label={tr('opt.pagesKeep')} type="text" value="1" placeholder={tr('opt.pagesKeepPh')} help={tr('opt.pagesTickHelp')} inputmode="text" />
+        </>
+      ) : (
+        <>
+          <Segmented
+            name="splitMode"
+            label={tr('opt.split')}
+            value="ranges"
+            options={[
+              { value: 'ranges', label: tr('opt.byRanges') },
+              { value: 'extract', label: tr('opt.selectedOne') },
+              { value: 'each', label: tr('opt.eachSelected') },
+            ]}
+          />
+          <Field name="ranges" label={tr('opt.ranges')} type="text" value="1-2" placeholder={tr('opt.rangesPh')} help={tr('opt.rangesTickHelp')} inputmode="text" />
+        </>
+      ))
+  }
+
+  {
+    e === 'pdf-compress' && (
+      <>
+        <Segmented
+          name="mode"
+          label={tr('opt.compressBy')}
+          value={p.maxKB ? 'target' : 'level'}
+          options={[
+            { value: 'level', label: tr('opt.level') },
+            { value: 'target', label: tr('opt.targetSize') },
+          ]}
+        />
+        <fieldset data-show="mode=level" class="grid gap-2">
+          <legend class="field-label">{tr('opt.level')}</legend>
+          {[
+            { v: 'light', l: tr('opt.light'), h: tr('opt.lightHelp') },
+            { v: 'balanced', l: tr('opt.balanced'), h: tr('opt.balancedHelp') },
+            { v: 'strong', l: tr('opt.strong'), h: tr('opt.strongHelp') },
+          ].map((o) => (
+            <label class="flex cursor-pointer items-start gap-3 rounded-pearl border border-hairline p-3 has-checked:border-primary has-checked:bg-primary-soft">
+              <input type="radio" name="level" value={o.v} checked={(p.level ?? 'balanced') === o.v} class="mt-1 accent-(--primary)" />
+              <span>
+                <span class="block text-[15px] font-semibold text-ink">{o.l}</span>
+                <span class="block text-[13px] text-muted">{o.h}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <Field name="maxKB" label={tr('opt.maxSize')} value={p.maxKB ?? 200} min={10} step="any" suffix="KB" showIf="mode=target" />
+        <div data-show="mode=target" class="-mt-2 flex flex-wrap gap-1.5">
+          {pdfKbChips.map((k) => (
+            <button type="button" class="chip px-3 py-1.5 text-[13px]" data-set="maxKB" data-value={k}>
+              {k >= 1024 ? `${k / 1024} MB` : `${k} KB`}
+            </button>
+          ))}
+        </div>
+      </>
+    )
+  }
+
+  {
+    e === 'pdf-to-img' && (
+      <>
+        <Segmented
+          name="format"
+          label={tr('opt.imgFormat')}
+          value={p.format ?? 'jpeg'}
+          options={[
+            { value: 'jpeg', label: 'JPG' },
+            { value: 'png', label: 'PNG' },
+          ]}
+        />
+        <Segmented
+          name="dpi"
+          label={tr('opt.resolution')}
+          value={150}
+          options={[
+            { value: 72, label: '72 DPI' },
+            { value: 150, label: '150 DPI' },
+            { value: 300, label: '300 DPI' },
+          ]}
+        />
+      </>
+    )
+  }
+
+  {
+    e === 'pdf-rotate' && (
+      <Segmented
+        name="rotate"
+        label={tr('opt.rotateEvery')}
+        value={90}
+        options={[
+          { value: 90, label: tr('opt.right90') },
+          { value: 180, label: '180°' },
+          { value: 270, label: tr('opt.left90') },
+        ]}
+      />
+    )
+  }
+
+  {e === 'pdf-organize' && <input type="hidden" name="organizeMode" value={p.organizeMode ?? 'organize'} />}
+
+  {
+    e === 'pdf-pagenum' && (
+      <>
+        <label class="block">
+          <span class="field-label">{tr('opt.position')}</span>
+          <select name="position" class="field-input">
+            <option value="bottom-center" selected>{tr('opt.bottomCenter')}</option>
+            <option value="bottom-right">{tr('opt.bottomRight')}</option>
+            <option value="bottom-left">{tr('opt.bottomLeft')}</option>
+            <option value="top-center">{tr('opt.topCenter')}</option>
+            <option value="top-right">{tr('opt.topRight')}</option>
+            <option value="top-left">{tr('opt.topLeft')}</option>
+          </select>
+        </label>
+        <label class="block">
+          <span class="field-label">{tr('opt.format')}</span>
+          <select name="format" class="field-input">
+            <option value="n">1</option>
+            <option value="page">{tr('rt.pageN', { n: 1 })}</option>
+            <option value="page-of" selected>{tr('rt.pageNofT', { n: 1, t: 10 })}</option>
+            <option value="slash">1 / 10</option>
+          </select>
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <Field name="start" label={tr('opt.startAt')} value={1} min={0} step={1} />
+          <Field name="fontSize" label={tr('opt.textSize')} value={11} min={6} max={40} step={1} suffix="pt" />
+        </div>
+      </>
+    )
+  }
+
+  {
+    e === 'pdf-watermark' && (
+      <>
+        <Field name="text" label={tr('opt.wmText')} type="text" value={tr('opt.wmDefault')} inputmode="text" />
+        <div class="grid grid-cols-2 gap-3">
+          <Field name="fontSize" label={tr('opt.textSize')} value={48} min={8} max={160} step={1} suffix="pt" />
+          <Field name="opacity" label={tr('opt.opacity')} value={20} min={5} max={100} step={1} suffix="%" />
+        </div>
+        <Segmented
+          name="angle"
+          label={tr('opt.angle')}
+          value={45}
+          options={[
+            { value: 0, label: tr('opt.flat') },
+            { value: 45, label: tr('opt.diagonal') },
+            { value: -45, label: tr('opt.reverse') },
+          ]}
+        />
+        <Toggle name="tiled" label={tr('opt.tiled')} help={tr('opt.tiledHelp')} />
+      </>
+    )
+  }
+</form>

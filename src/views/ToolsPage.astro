@@ -1,0 +1,110 @@
+---
+import { Icon } from 'astro-icon/components';
+import Layout from '../layouts/Layout.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ToolCard from '../components/ToolCard.astro';
+import { categoryOrder, freeCount, getCatalog } from '../data/tools';
+import { getLangFromUrl, useTranslatedPath, useTranslations } from '../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const lp = useTranslatedPath(lang);
+const { tools, categories } = getCatalog(lang);
+const { toolBySlug: enTools } = getCatalog('en');
+
+const sorted = [...tools].sort((a, b) => Number(b.popular ?? 0) - Number(a.popular ?? 0) || (a.tier === 'soon' ? 1 : 0) - (b.tier === 'soon' ? 1 : 0));
+const filters = [{ key: 'all', label: t('tools.all') }, ...categoryOrder.map((c) => ({ key: c, label: categories[c].name })), { key: 'fav', label: t('tools.favorites') }];
+// Search words include the English name, so English queries also work on translated pages.
+const words = (x: (typeof tools)[number]) => [...new Set([x.name, enTools.get(x.slug)?.name ?? '', ...x.keywords])].join(' ').toLowerCase();
+---
+
+<Layout title={t('tools.title')} description={t('tools.description', { n: freeCount })} path="/tools">
+  <div class="container-page side-shell pt-6">
+    <Sidebar />
+    <div class="min-w-0">
+      <Breadcrumbs items={[{ href: lp('/'), label: t('crumbs.home') }, { href: lp('/tools'), label: t('nav.all') }]} />
+      <header class="mt-5 mb-8 max-w-3xl">
+        <h1 class="text-[34px] leading-[1.08] tracking-display sm:text-[48px]">{t('tools.h1a')} <span class="text-primary">{t('tools.h1b', { n: freeCount })}</span></h1>
+        <p class="mt-3 text-[17px] text-muted sm:text-[19px]">{t('tools.lead')}</p>
+      </header>
+
+      <div class="sticky top-16 z-10 -mx-4 mb-6 bg-canvas/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+        <div class="flex flex-col gap-3 md:flex-row md:items-center">
+          <label class="relative block md:w-72">
+            <span class="sr-only">{t('tools.filter')}</span>
+            <Icon name="ph:magnifying-glass" class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" />
+            <input id="tool-filter" type="search" placeholder={t('tools.filter')} class="field-input rounded-full pl-10" />
+          </label>
+          <div class="-mx-1 flex gap-2 overflow-x-auto scrollbar-none px-1" role="group" aria-label={t('tools.category')}>
+            {
+              filters.map((f) => (
+                <button type="button" class="chip whitespace-nowrap" data-filter={f.key} aria-pressed={f.key === 'all' ? 'true' : 'false'}>
+                  {f.key === 'fav' && <Icon name="ph:star" class="size-4" />}
+                  {f.label}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+
+      <p id="fav-empty" hidden class="rounded-card bg-parchment p-8 text-center text-muted">
+        {t('tools.favEmpty')}
+      </p>
+      <h2 class="sr-only">{t('nav.all')}</h2>
+      <ul id="tool-grid" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {
+          sorted.map((x) => (
+            <li data-cat={x.category} data-slug={x.slug} data-words={words(x)}>
+              <ToolCard tool={x} />
+            </li>
+          ))
+        }
+      </ul>
+      <p id="no-match" hidden class="rounded-card bg-parchment p-8 text-center text-muted">{t('tools.noMatch')}</p>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { getFavorites } from '../scripts/favorites';
+
+  const grid = document.getElementById('tool-grid')!;
+  const input = document.getElementById('tool-filter') as HTMLInputElement;
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+  const favEmpty = document.getElementById('fav-empty')!;
+  const noMatch = document.getElementById('no-match')!;
+  let active = location.hash === '#favorites' ? 'fav' : 'all';
+  input.value = new URLSearchParams(location.search).get('q') ?? '';
+
+  function apply() {
+    const q = input.value.trim().toLowerCase();
+    const favs = new Set(getFavorites());
+    let shown = 0;
+    grid.querySelectorAll<HTMLElement>(':scope > li').forEach((li) => {
+      const okCat = active === 'all' || (active === 'fav' ? favs.has(li.dataset.slug!) : li.dataset.cat === active);
+      const okQ = !q || q.split(/\s+/).every((w) => li.dataset.words!.includes(w));
+      li.hidden = !(okCat && okQ);
+      if (!li.hidden) shown++;
+    });
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === active)));
+    favEmpty.hidden = !(active === 'fav' && favs.size === 0);
+    noMatch.hidden = shown > 0 || !favEmpty.hidden;
+  }
+
+  chips.forEach((c) =>
+    c.addEventListener('click', () => {
+      active = c.dataset.filter!;
+      history.replaceState(null, '', active === 'fav' ? '#favorites' : location.pathname);
+      apply();
+    }),
+  );
+  input.addEventListener('input', apply);
+  document.addEventListener('favorites-change', apply);
+  window.addEventListener('hashchange', () => {
+    active = location.hash === '#favorites' ? 'fav' : active;
+    apply();
+  });
+  apply();
+</script>

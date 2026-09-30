@@ -1,0 +1,28 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Faq } from '../data/types';
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+
+interface Props {
+  faqs: Faq[];
+  title?: string;
+}
+const { faqs, title = useTranslations(getLangFromUrl(Astro.url))('faq.title') } = Astro.props;
+---
+
+<section aria-labelledby="faq-h">
+  <h2 id="faq-h" class="text-[26px] leading-tight tracking-display sm:text-[30px]">{title}</h2>
+  <div class="mt-6 grid gap-2">
+    {
+      faqs.map((f) => (
+        <details class="group rounded-card bg-parchment px-5">
+          <summary class="flex items-center justify-between gap-4 py-4 text-[17px] font-semibold text-ink">
+            {f.q}
+            <Icon name="ph:plus" class="size-5 shrink-0 text-muted transition-transform group-open:rotate-45" />
+          </summary>
+          <p class="max-w-[68ch] pb-5 text-[16px] leading-relaxed text-ink-2">{f.a}</p>
+        </details>
+      ))
+    }
+  </div>
+</section>

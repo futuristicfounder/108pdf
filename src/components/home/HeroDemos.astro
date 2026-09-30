@@ -1,0 +1,237 @@
+---
+/* Four looping mini-scenes that show a tool doing its job, like a silent GIF.
+   Pure CSS; each element's resting style is the finished result, so reduced motion shows the "after" frame. */
+import { Icon } from 'astro-icon/components';
+import { getCatalog } from '../../data/tools';
+import { getLangFromUrl, localizePath, useTranslations } from '../../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const { toolBySlug } = getCatalog(lang);
+const tool = (s: string) => toolBySlug.get(s)!;
+const compress = tool('compress-image-to-20kb');
+const merge = tool('merge-pdf');
+const ssc = tool('ssc-photo-resize');
+const sign = tool('signature-generator');
+const href = (s: string) => localizePath(`/${s}`, lang);
+---
+
+<ul class="demos grid grid-cols-2 gap-3 sm:gap-4" aria-label={t('home.demoLabel')}>
+  <!-- Compress to 20 KB -->
+  <li class="cat-image">
+    <a href={href(compress.slug)} class="demo">
+      <div class="stage">
+        <div class="photo">
+          <span class="sun"></span>
+          <span class="hill hill-a"></span>
+          <span class="hill hill-b"></span>
+        </div>
+        <div class="size">
+          <span class="size-before">3.2 MB</span>
+          <span class="size-after">19.8 KB</span>
+        </div>
+        <div class="bar"><span></span></div>
+      </div>
+      <span class="cap"><span class="cat-solid size-7 rounded-[9px]"><Icon name={compress.icon} class="size-4" /></span>{compress.name}</span>
+    </a>
+  </li>
+
+  <!-- Merge PDF -->
+  <li class="cat-pdf">
+    <a href={href(merge.slug)} class="demo">
+      <div class="stage">
+        <span class="page page-1"><i></i><b></b><b></b><b></b></span>
+        <span class="page page-2"><i></i><b></b><b></b><b></b></span>
+        <span class="page page-3"><i></i><b></b><b></b><b></b></span>
+        <span class="merged-tag"><Icon name="ph:check-bold" class="size-3" />{t('home.demoPages')}</span>
+      </div>
+      <span class="cap"><span class="cat-solid size-7 rounded-[9px]"><Icon name={merge.icon} class="size-4" /></span>{merge.name}</span>
+    </a>
+  </li>
+
+  <!-- SSC photo: crop to 3.5 x 4.5 cm and pass the check -->
+  <li class="cat-exam">
+    <a href={href(ssc.slug)} class="demo">
+      <div class="stage">
+        <div class="portrait">
+          <span class="head"></span>
+          <span class="body"></span>
+        </div>
+        <span class="frame"></span>
+        <span class="pass"><Icon name="ph:check-circle-fill" class="size-3.5" />{t('home.demoPass')} · 3.5×4.5 cm · 38 KB</span>
+      </div>
+      <span class="cap"><span class="cat-solid size-7 rounded-[9px]"><Icon name={ssc.icon} class="size-4" /></span>{ssc.label ?? ssc.name}</span>
+    </a>
+  </li>
+
+  <!-- Signature: pen draws the name -->
+  <li class="cat-utility">
+    <a href={href(sign.slug)} class="demo">
+      <div class="stage">
+        <svg viewBox="0 0 240 100" class="sig" aria-hidden="true">
+          <path
+            class="ink"
+            pathLength="1"
+            d="M14 66 C 22 30, 40 12, 44 30 C 48 48, 30 70, 34 74 C 40 80, 56 40, 64 42 C 72 44, 62 70, 70 70 C 80 70, 86 44, 94 46 C 102 48, 94 72, 104 70 C 116 68, 118 30, 128 22 C 134 18, 132 60, 138 68 C 144 76, 152 44, 162 46 C 172 48, 166 70, 176 68 C 188 66, 196 40, 206 44 C 214 48, 212 64, 226 58"
+          ></path>
+          <path class="ink under" pathLength="1" d="M26 86 Q 120 76 222 84"></path>
+        </svg>
+      </div>
+      <span class="cap"><span class="cat-solid size-7 rounded-[9px]"><Icon name={sign.icon} class="size-4" /></span>{sign.name}</span>
+    </a>
+  </li>
+</ul>
+
+<style>
+  .demo {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    gap: 0.75rem;
+    border-radius: 22px;
+    border: 1px solid var(--hairline);
+    background: var(--canvas);
+    padding: 0.625rem 0.625rem 0.875rem;
+    box-shadow: 0 20px 40px -32px rgb(0 30 80 / 0.35);
+    transition: transform 320ms var(--ease-out-soft), box-shadow 320ms var(--ease-out-soft), border-color 200ms;
+  }
+  .demo:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--c) 40%, transparent);
+    box-shadow: 0 26px 46px -28px color-mix(in srgb, var(--v2) 60%, transparent);
+  }
+  .cap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 0.25rem;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .stage {
+    position: relative;
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+    border-radius: 16px;
+    background:
+      radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--v1) 22%, transparent), transparent 60%),
+      color-mix(in srgb, var(--c) 9%, var(--canvas));
+  }
+
+  /* ---- Compress ---- */
+  .photo {
+    position: absolute;
+    inset: 12% 18% 34%;
+    overflow: hidden;
+    border-radius: 10px;
+    background: linear-gradient(#7cc8ff, #d8f0ff);
+    box-shadow: 0 10px 20px -12px rgb(0 0 0 / 0.4);
+    transform: scale(0.8);
+  }
+  .sun { position: absolute; top: 14%; right: 16%; width: 18%; aspect-ratio: 1; border-radius: 50%; background: #ffd23f; }
+  .hill { position: absolute; bottom: 0; height: 60%; width: 90%; }
+  .hill-a { left: -10%; background: #17a86b; clip-path: polygon(0 100%, 45% 10%, 100% 100%); }
+  .hill-b { right: -12%; background: #0b7a4d; clip-path: polygon(0 100%, 55% 30%, 100% 100%); }
+  .size { position: absolute; left: 0; right: 0; bottom: 17%; height: 22px; text-align: center; font-weight: 700; font-size: 15px; letter-spacing: -0.02em; }
+  .size span { position: absolute; inset: 0; }
+  .size-before { color: var(--muted); opacity: 0; }
+  .size-after { color: var(--c); }
+  .bar { position: absolute; left: 22%; right: 22%; bottom: 10%; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--c) 18%, transparent); }
+  .bar span { display: block; height: 100%; width: 8%; border-radius: inherit; background: linear-gradient(90deg, var(--v1), var(--v2)); }
+
+  /* ---- Merge ---- */
+  .page {
+    position: absolute;
+    top: 18%;
+    left: 50%;
+    width: 30%;
+    aspect-ratio: 3 / 4;
+    margin-left: -15%;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.45);
+    padding: 9% 10%;
+  }
+  .page i { display: block; height: 16%; width: 55%; border-radius: 3px; background: linear-gradient(90deg, var(--v1), var(--v2)); margin-bottom: 12%; }
+  .page b { display: block; height: 6%; border-radius: 3px; background: #e6e6ea; margin-top: 9%; }
+  .page b:last-child { width: 60%; }
+  .page-1 { transform: translate(-6px, 6px) rotate(-4deg); }
+  .page-2 { transform: translate(0, 3px) rotate(2deg); }
+  .page-3 { transform: none; }
+  .merged-tag, .pass {
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(90deg, var(--v1), var(--v2));
+    transform: translateX(-50%);
+  }
+
+  /* ---- Exam photo ---- */
+  .portrait { position: absolute; inset: 8% 16% 22%; overflow: hidden; border-radius: 8px; background: linear-gradient(#eaf2ff, #cfe0ff); }
+  .head { position: absolute; left: 50%; top: 20%; width: 30%; aspect-ratio: 1; margin-left: -15%; border-radius: 50%; background: #8a5a44; box-shadow: inset 0 10px 0 #2b1d16; }
+  .body { position: absolute; left: 50%; bottom: -30%; width: 70%; height: 55%; margin-left: -35%; border-radius: 50% 50% 0 0; background: #2f3a56; }
+  /* 3.5 x 4.5 cm crop window */
+  .frame {
+    position: absolute;
+    top: 11%;
+    left: 50%;
+    height: 64%;
+    aspect-ratio: 3.5 / 4.5;
+    translate: -50% 0;
+    border: 2px dashed var(--c);
+    border-radius: 6px;
+    box-shadow: 0 0 0 999px color-mix(in srgb, var(--canvas) 55%, transparent);
+  }
+  .pass { bottom: 7%; font-size: 10.5px; }
+
+  /* ---- Signature ---- */
+  .sig { position: absolute; inset: 14% 8%; width: 84%; height: 72%; }
+  .ink { fill: none; stroke: var(--c); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .under { stroke-width: 2.4; opacity: 0.7; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .photo { animation: d-shrink 6s var(--ease-out-soft) infinite; }
+    .size-before { animation: d-before 6s infinite; }
+    .size-after { animation: d-after 6s infinite; }
+    .bar span { animation: d-bar 6s var(--ease-out-soft) infinite; }
+
+    .page-1 { animation: d-p1 6s var(--ease-out-soft) infinite 0.4s; }
+    .page-2 { animation: d-p2 6s var(--ease-out-soft) infinite 0.4s; }
+    .page-3 { animation: d-p3 6s var(--ease-out-soft) infinite 0.4s; }
+    .demos .cat-pdf .merged-tag { animation: d-tag 6s var(--ease-out-soft) infinite 0.4s; }
+
+    .frame { animation: d-frame 6s var(--ease-out-soft) infinite 0.8s; }
+    .pass { animation: d-tag 6s var(--ease-out-soft) infinite 0.8s; }
+
+    .ink { animation: d-draw 7s ease-in-out infinite 1.2s; }
+    .under { animation-name: d-draw-under; }
+  }
+
+  /* before (0-25%), play (25-45%), hold the result (45-85%), ease back (85-100%). Resting styles are the result,
+     so reduced motion, which runs one 1 ms cycle, lands on the finished frame. */
+  @keyframes d-shrink { 0%, 25%, 100% { transform: scale(1.06); } 45%, 85% { transform: scale(0.8); } }
+  @keyframes d-before { 0%, 30%, 92%, 100% { opacity: 1; } 36%, 86% { opacity: 0; } }
+  @keyframes d-after { 0%, 30%, 92%, 100% { opacity: 0; transform: translateY(6px); } 42%, 86% { opacity: 1; transform: none; } }
+  @keyframes d-bar { 0%, 25%, 100% { width: 100%; } 48%, 85% { width: 8%; } }
+
+  @keyframes d-p1 { 0%, 22%, 100% { transform: translate(-78%, 4px) rotate(-12deg); } 42%, 85% { transform: translate(-6px, 6px) rotate(-4deg); } }
+  @keyframes d-p2 { 0%, 22%, 100% { transform: translate(0, -8px) rotate(0); } 42%, 85% { transform: translate(0, 3px) rotate(2deg); } }
+  @keyframes d-p3 { 0%, 22%, 100% { transform: translate(78%, 4px) rotate(12deg); } 42%, 85% { transform: none; } }
+  @keyframes d-tag { 0%, 44%, 90%, 100% { opacity: 0; transform: translate(-50%, 8px) scale(0.9); } 52%, 84% { opacity: 1; transform: translate(-50%, 0); } }
+
+  @keyframes d-frame { 0%, 22%, 100% { height: 84%; top: 4%; aspect-ratio: 1.5; } 44%, 85% { height: 64%; top: 11%; aspect-ratio: 3.5 / 4.5; } }
+
+  @keyframes d-draw { 0%, 8% { stroke-dashoffset: 1; } 55%, 88% { stroke-dashoffset: 0; opacity: 1; } 96% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
+  @keyframes d-draw-under { 0%, 55% { stroke-dashoffset: 1; } 66%, 88% { stroke-dashoffset: 0; opacity: 0.7; } 96% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
+</style>

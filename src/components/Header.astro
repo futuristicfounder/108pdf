@@ -1,0 +1,139 @@
+---
+import { Icon } from 'astro-icon/components';
+import Logo from './Logo.astro';
+import { getLangFromUrl, stripLang, useTranslatedPath, useTranslations } from '../i18n/utils';
+
+interface Props {
+  /** Language-neutral path of the current page. */
+  path: string;
+}
+const { path } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const lp = useTranslatedPath(lang);
+
+const nav = [
+  { href: '/tools', label: t('nav.all') },
+  { href: '/pdf-tools', label: t('nav.pdf') },
+  { href: '/image-tools', label: t('nav.image') },
+  { href: '/exam-photo-tools', label: t('nav.exam') },
+  { href: '/convert-tools', label: t('nav.convert') },
+  { href: '/utility-tools', label: t('nav.utility') },
+];
+const current = stripLang(Astro.url.pathname);
+---
+
+<header class="sticky top-0 z-30 border-b border-hairline bg-glass backdrop-blur-xl backdrop-saturate-150">
+  <div class="container-page flex h-16 items-center gap-4">
+    <Logo />
+
+    <nav aria-label={t('nav.primary')} class="ml-2 hidden lg:block xl:ml-6">
+      <ul class="flex items-center gap-1">
+        {
+          nav.map((n) => (
+            <li>
+              <a
+                href={lp(n.href)}
+                aria-current={current === n.href ? 'page' : undefined}
+                class="relative rounded-full px-3.5 py-2 text-[14px] whitespace-nowrap text-ink-2 transition-colors hover:text-ink aria-[current=page]:text-primary aria-[current=page]:font-semibold"
+              >
+                {n.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-1.5">
+      <button
+        type="button"
+        data-open-search
+        class="press hidden h-10 items-center gap-2 rounded-full border border-hairline bg-canvas pr-2 pl-3.5 text-[14px] text-muted hover:border-hairline-strong md:inline-flex lg:hidden xl:inline-flex"
+      >
+        <Icon name="ph:magnifying-glass" class="size-4" />
+        <span class="pr-6 whitespace-nowrap">{t('header.search')}</span>
+        <kbd class="rounded-md bg-parchment px-1.5 py-0.5 font-sans text-[11px] whitespace-nowrap text-muted">Ctrl K</kbd>
+      </button>
+      <button type="button" data-open-search class="press grid size-10 place-items-center rounded-full text-ink hover:bg-parchment md:hidden lg:grid xl:hidden" aria-label={t('header.search')}>
+        <Icon name="ph:magnifying-glass" class="size-5" />
+      </button>
+      <button type="button" data-theme-toggle class="press grid size-10 place-items-center rounded-full text-ink hover:bg-parchment" aria-label={t('header.theme')}>
+        <Icon name="ph:sun" class="size-5 dark:hidden" />
+        <Icon name="ph:moon" class="hidden size-5 dark:block" />
+      </button>
+      <a
+        href={lp('/tools#favorites')}
+        class="press hidden h-10 items-center gap-1.5 rounded-full px-3 text-[14px] whitespace-nowrap text-ink hover:bg-parchment xl:inline-flex"
+      >
+        <Icon name="ph:star" class="size-4" />
+        {t('header.favorites')}
+      </a>
+      <a
+        href={lp('/pricing')}
+        class="press hidden h-10 items-center gap-1.5 rounded-full border border-primary px-4 text-[14px] whitespace-nowrap text-primary hover:bg-primary-soft sm:inline-flex"
+      >
+        <Icon name="ph:crown-simple" class="size-4" />
+        {t('header.pro')}
+      </a>
+      <button type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-menu" class="press grid size-10 place-items-center rounded-full text-ink hover:bg-parchment lg:hidden" aria-label={t('header.menu')}>
+        <Icon name="ph:list" class="size-5" />
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" hidden class="border-t border-hairline bg-canvas lg:hidden">
+    <nav aria-label={t('nav.mobile')} class="container-page py-3">
+      <ul class="grid gap-0.5">
+        {
+          nav.map((n) => (
+            <li>
+              <a href={lp(n.href)} aria-current={current === n.href ? 'page' : undefined} class="flex items-center justify-between rounded-xl px-3 py-3 text-[17px] text-ink hover:bg-parchment aria-[current=page]:text-primary">
+                {n.label}
+                <Icon name="ph:caret-right" class="size-4 text-muted" />
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a href={lp('/tools#favorites')} class="flex items-center justify-between rounded-xl px-3 py-3 text-[17px] text-ink hover:bg-parchment">
+            {t('header.favorites')}
+            <Icon name="ph:star" class="size-4 text-muted" />
+          </a>
+        </li>
+        <li>
+          <a href={lp('/pricing')} class="flex items-center justify-between rounded-xl px-3 py-3 text-[17px] text-primary hover:bg-parchment">
+            {t('header.pro')}
+            <Icon name="ph:crown-simple" class="size-4" />
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  toggle?.addEventListener('click', () => {
+    const root = document.documentElement;
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {}
+  });
+
+  const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.getElementById('mobile-menu');
+  menuBtn?.addEventListener('click', () => {
+    const open = menuBtn.getAttribute('aria-expanded') === 'true';
+    menuBtn.setAttribute('aria-expanded', String(!open));
+    if (menu) menu.hidden = open;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !menu || menu.hidden) return;
+    menu.hidden = true;
+    menuBtn?.setAttribute('aria-expanded', 'false');
+    menuBtn?.focus();
+  });
+</script>

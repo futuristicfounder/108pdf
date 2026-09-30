@@ -1,0 +1,74 @@
+---
+import { Icon } from 'astro-icon/components';
+import Logo from './Logo.astro';
+import { getCatalog } from '../data/tools';
+import { getLangFromUrl, useTranslatedPath, useTranslations } from '../i18n/utils';
+
+interface Props {
+  /** Language-neutral path of the current page. */
+  path: string;
+}
+const { path } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const lp = useTranslatedPath(lang);
+const { toolBySlug } = getCatalog(lang);
+
+const col = (slugs: string[]) =>
+  slugs.map((s) => toolBySlug.get(s)).filter(Boolean).map((tool) => ({ href: lp(`/${tool!.slug}`), label: tool!.name }));
+
+const columns = [
+  { title: t('footer.pdf'), links: [{ href: lp('/pdf-tools'), label: t('footer.allPdf') }, ...col(['merge-pdf', 'split-pdf', 'compress-pdf', 'pdf-to-jpg', 'jpg-to-pdf', 'compress-pdf-to-100kb', 'organize-pdf'])] },
+  { title: t('footer.image'), links: [{ href: lp('/image-tools'), label: t('footer.allImage') }, ...col(['compress-image', 'compress-image-to-20kb', 'compress-image-to-50kb', 'compress-image-to-100kb', 'resize-image', 'passport-size-photo', 'crop-image'])] },
+  { title: t('footer.exam'), links: [{ href: lp('/exam-photo-tools'), label: t('footer.allExam') }, ...col(['ssc-photo-resize', 'upsc-photo-resize', 'ibps-photo-resize', 'neet-photo-resize', 'pan-card-photo-resize', 'compress-image-20kb-to-50kb', 'merge-photo-and-signature'])] },
+  {
+    title: '108pdf',
+    links: [
+      { href: lp('/tools'), label: t('footer.allTools') },
+      { href: lp('/pricing'), label: t('footer.pricing') },
+      { href: lp('/about'), label: t('footer.about') },
+      { href: lp('/privacy'), label: t('footer.privacy') },
+      { href: lp('/terms'), label: t('footer.terms') },
+      { href: lp('/contact'), label: t('footer.contact') },
+    ],
+  },
+];
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-24 border-t border-hairline bg-parchment">
+  <div class="container-page grid gap-10 py-14 md:grid-cols-[1.2fr_repeat(4,1fr)] md:gap-8">
+    <div class="max-w-xs">
+      <Logo animated={false} />
+      <p class="mt-4 text-[14px] leading-relaxed text-muted">
+        {t('footer.tagline')}
+      </p>
+      <p class="mt-5 inline-flex items-center gap-2 rounded-full bg-canvas px-3 py-1.5 text-[13px] text-ink-2">
+        <Icon name="ph:shield-check" class="size-4 text-success" />
+        {t('footer.badge')}
+      </p>
+    </div>
+    {
+      columns.map((c) => (
+        <nav aria-label={c.title}>
+          <p class="text-[13px] font-semibold text-ink">{c.title}</p>
+          <ul class="mt-3 grid gap-0.5">
+            {c.links.map((l) => (
+              <li>
+                <a href={l.href} class="block py-1 text-[14px] text-muted transition-colors hover:text-ink">
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))
+    }
+  </div>
+  <div class="border-t border-hairline">
+    <div class="container-page flex flex-col gap-2 py-5 text-[12px] text-muted sm:flex-row sm:items-center sm:justify-between">
+      <p>&copy; {year} 108pdf.com. {t('footer.rights')}</p>
+      <p>{t('footer.made')}</p>
+    </div>
+  </div>
+</footer>

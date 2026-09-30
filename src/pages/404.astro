@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolCard from '../components/ToolCard.astro';
+import { toolBySlug } from '../data/tools';
+import type { Tool } from '../data/types';
+
+const picks = ['compress-image-to-50kb', 'merge-pdf', 'ssc-photo-resize'].map((s) => toolBySlug.get(s)).filter((t): t is Tool => !!t);
+---
+
+<Layout title="Page not found | 108pdf" description="This page does not exist. Search 108pdf's free PDF and image tools instead." noindex>
+  <section class="container-page pt-20 text-center">
+    <p class="text-[15px] font-semibold text-primary">404</p>
+    <h1 class="mt-2 text-[40px] tracking-display sm:text-[52px]">This page hopped away.</h1>
+    <p class="mx-auto mt-3 max-w-[44ch] text-[18px] text-muted">The link may be old or mistyped. Search for the tool you need, or start from one of these.</p>
+    <div class="mt-8 flex justify-center gap-3">
+      <button type="button" data-open-search class="btn btn-primary btn-lg">Search tools</button>
+      <a href="/" class="btn btn-ghost btn-lg">Go home</a>
+    </div>
+  </section>
+  <section class="container-page mt-14 grid max-w-[1000px] gap-3 sm:grid-cols-3">
+    {picks.map((t) => <ToolCard tool={t} />)}
+  </section>
+</Layout>

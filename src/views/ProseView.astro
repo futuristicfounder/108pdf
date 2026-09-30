@@ -1,0 +1,22 @@
+---
+import ProsePage from '../components/ProsePage.astro';
+import { freeCount } from '../data/tools';
+import { pagesFor } from '../i18n/pages';
+import { fmt, getLangFromUrl, localizePath } from '../i18n/utils';
+
+interface Props {
+  page: 'about' | 'privacy' | 'terms';
+}
+const lang = getLangFromUrl(Astro.url);
+const p = pagesFor(lang)[Astro.props.page];
+const html = fmt(p.html, {
+  n: freeCount,
+  pricing: localizePath('/pricing', lang),
+  exams: localizePath('/exam-photo-tools', lang),
+  contact: localizePath('/contact', lang),
+});
+---
+
+<ProsePage title={p.title} description={p.description} h1={p.h1} updated={p.updated}>
+  <Fragment set:html={html} />
+</ProsePage>

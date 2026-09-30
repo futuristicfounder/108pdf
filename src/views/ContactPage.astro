@@ -1,0 +1,22 @@
+---
+import { Icon } from 'astro-icon/components';
+import ProsePage from '../components/ProsePage.astro';
+import { pagesFor } from '../i18n/pages';
+import { getLangFromUrl } from '../i18n/utils';
+
+const c = pagesFor(getLangFromUrl(Astro.url)).contact;
+---
+
+<ProsePage title={c.title} description={c.description} h1={c.h1}>
+  <p>{c.intro}</p>
+  <p>
+    <a href="mailto:hello@108pdf.com" class="btn btn-primary btn-lg no-underline! text-white!">
+      <Icon name="ph:envelope-simple" class="size-5" /> hello@108pdf.com
+    </a>
+  </p>
+  <h2>{c.detailsH}</h2>
+  <ul>
+    {c.details.map((d) => <li>{d}</li>)}
+  </ul>
+  <p>{c.note}</p>
+</ProsePage>

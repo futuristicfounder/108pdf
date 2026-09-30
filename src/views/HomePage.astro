@@ -1,0 +1,395 @@
+---
+import { Icon } from 'astro-icon/components';
+import Layout from '../layouts/Layout.astro';
+import ToolCard from '../components/ToolCard.astro';
+import Faq from '../components/Faq.astro';
+import QuickCompress from '../components/home/QuickCompress.astro';
+import HeroDemos from '../components/home/HeroDemos.astro';
+import { categoryOrder, freeCount, getCatalog } from '../data/tools';
+import type { Tool } from '../data/types';
+import { getLangFromUrl, localizePath, useTranslatedPath, useTranslations } from '../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const lp = useTranslatedPath(lang);
+const { categories, tools, toolBySlug, toolsIn } = getCatalog(lang);
+
+const pick = (slugs: string[]) => slugs.map((s) => toolBySlug.get(s)).filter((x): x is Tool => !!x);
+
+// Trending: each category's popular tools first, topped up to 8. "All" shows a hand-picked mix.
+const hot = new Set(['merge-pdf', 'compress-image', 'compress-pdf', 'remove-background', 'ssc-photo-resize', 'pdf-to-word', 'jpg-to-pdf', 'image-to-text', 'heic-to-jpg', 'signature-generator']);
+const allMix = ['merge-pdf', 'compress-image', 'pdf-to-word', 'remove-background', 'ssc-photo-resize', 'compress-pdf', 'jpg-to-pdf', 'image-to-text', 'compress-image-to-20kb', 'heic-to-jpg', 'sign-pdf', 'signature-generator'];
+const isFree = (x: Tool) => x.tier === 'free';
+const trending = new Map<string, { tool: Tool; cats: Set<string> }>();
+const add = (x: Tool, tab: string) => {
+  const e = trending.get(x.slug) ?? { tool: x, cats: new Set<string>() };
+  e.cats.add(tab);
+  trending.set(x.slug, e);
+};
+pick(allMix).forEach((x) => add(x, 'all'));
+for (const c of categoryOrder) {
+  const list = toolsIn(c).filter(isFree);
+  [...list.filter((x) => x.popular), ...list.filter((x) => !x.popular)].slice(0, 8).forEach((x) => add(x, c));
+}
+const tabs = [{ key: 'all', label: t('home.tabAll'), icon: 'ph:fire' }, ...categoryOrder.map((c) => ({ key: c, label: categories[c].name, icon: categories[c].icon }))];
+
+// Marquee: everything not already on the page, split in two rows.
+const shown = new Set([...trending.keys()]);
+const rest = tools.filter((x) => isFree(x) && !shown.has(x.slug) && !/-to-\d+(kb|mb)$/.test(x.slug));
+const rowA = rest.filter((x) => x.category === 'pdf' || x.category === 'convert' || x.category === 'utility').slice(0, 22);
+const rowB = rest.filter((x) => x.category === 'image' || x.category === 'exam').slice(0, 22);
+const topPick: Record<string, string> = { pdf: 'merge-pdf', image: 'remove-background', exam: 'ssc-photo-resize', convert: 'pdf-to-word', utility: 'signature-generator' };
+const chips = pick(['compress-image', 'merge-pdf', 'remove-background', 'ssc-photo-resize']);
+const exams = pick(['ssc-photo-resize', 'upsc-photo-resize', 'ibps-photo-resize', 'neet-photo-resize', 'pan-card-photo-resize', 'jee-main-photo-resize', 'sbi-photo-resize', 'cuet-photo-resize']);
+const examRange = (x: Tool) => (x.preset?.minKB && x.preset?.maxKB ? `${x.preset.minKB}-${x.preset.maxKB} KB` : x.preset?.maxKB ? t('home.upTo', { n: x.preset.maxKB }) : '');
+const sizes = [10, 20, 30, 50, 100, 200, 500].map((k) => ({ href: lp(`/compress-image-to-${k}kb`), label: `${k} KB` }));
+const pdfSizes = [100, 200, 500].map((k) => ({ href: lp(`/compress-pdf-to-${k}kb`), label: `${k} KB` })).concat([{ href: lp('/compress-pdf-to-1mb'), label: '1 MB' }]);
+
+const site = Astro.site!.toString().replace(/\/$/, '');
+const faqs = [1, 2, 3, 4].map((i) => ({ q: t(`home.faq${i}q` as 'home.faq1q'), a: t(`home.faq${i}a` as 'home.faq1a', { n: freeCount }) }));
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: '108pdf',
+    url: `${site}${localizePath('/', lang)}`,
+    inLanguage: lang,
+    potentialAction: { '@type': 'SearchAction', target: `${site}${localizePath('/tools', lang)}?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+const steps = [
+  { i: 'ph:magnifying-glass', h: t('home.step1h'), p: t('home.step1p') },
+  { i: 'ph:upload-simple', h: t('home.step2h'), p: t('home.step2p') },
+  { i: 'ph:download-simple', h: t('home.step3h'), p: t('home.step3p') },
+];
+const features = [
+  { i: 'ph:shield-check', h: t('home.f1h'), p: t('home.f1p') },
+  { i: 'ph:lightning', h: t('home.f2h'), p: t('home.f2p') },
+  { i: 'ph:seal-check', h: t('home.f3h'), p: t('home.f3p') },
+];
+const jpgUnder100 = toolBySlug.get('jpg-to-pdf-under-100kb');
+---
+
+<Layout title={t('home.title')} description={t('home.description')} path="" jsonLd={jsonLd}>
+  <!-- Hero -->
+  <section class="relative overflow-hidden bg-[linear-gradient(180deg,var(--primary-soft),transparent_75%)]">
+    <!-- File-type stickers drifting at the edges -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 hidden xl:block">
+      <span class="sticker cat-pdf absolute top-8 left-[46%] rounded-lg px-2.5 py-1 text-[12px] font-bold text-white shadow-md" style="--r:-8deg;--d:9s;background:linear-gradient(145deg,var(--v1),var(--v2))">PDF</span>
+      <span class="sticker cat-image absolute bottom-10 left-[40%] rounded-lg px-2.5 py-1 text-[12px] font-bold text-white shadow-md" style="--r:7deg;--d:11s;--delay:-3s;background:linear-gradient(145deg,var(--v1),var(--v2))">JPG</span>
+      <span class="sticker cat-convert absolute top-5 right-[16%] rounded-lg px-2.5 py-1 text-[12px] font-bold text-white shadow-md" style="--r:10deg;--d:10s;--delay:-5s;background:linear-gradient(145deg,var(--v1),var(--v2))">DOCX</span>
+      <span class="sticker cat-exam absolute bottom-4 right-[34%] rounded-lg px-2.5 py-1 text-[12px] font-bold text-white shadow-md" style="--r:-6deg;--d:12s;--delay:-2s;background:linear-gradient(145deg,var(--v1),var(--v2))">20 KB</span>
+    </div>
+    <div class="container-page relative grid items-center gap-10 py-10 sm:py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-16">
+      <div class="reveal">
+        <p class="text-[13px] font-semibold tracking-[0.18em] text-primary uppercase">{t('home.eyebrow')}</p>
+        <h1 class="mt-3 text-[34px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[46px] lg:text-[44px] xl:text-[50px]">
+          {t('home.h1a')}<br /><span class="text-primary">{t('home.h1b')}</span>
+        </h1>
+        <p class="mt-4 max-w-[42ch] text-[16px] leading-snug text-ink-2 sm:text-[18px]">
+          {t('home.lead')}
+        </p>
+
+        <div class="relative mt-8 max-w-xl">
+          <label for="hero-search" class="sr-only">{t('home.searchPlaceholder')}</label>
+          <Icon name="ph:magnifying-glass" class="pointer-events-none absolute top-[27px] left-5 size-5 -translate-y-1/2 text-muted" />
+          <input
+            id="hero-search"
+            type="search"
+            autocomplete="off"
+            placeholder={t('home.searchPlaceholder')}
+            role="combobox"
+            aria-controls="hero-results"
+            aria-expanded="false"
+            class="h-[54px] w-full rounded-full border border-hairline bg-canvas pr-16 pl-13 text-[17px] text-ink shadow-[0_10px_30px_-18px_rgb(0_40_100/0.35)] placeholder:text-muted focus:border-primary focus:outline-none"
+          />
+          <button type="button" id="hero-go" aria-label={t('home.searchGo')} class="press absolute top-[7px] right-[7px] grid size-10 place-items-center rounded-full bg-primary text-white hover:bg-primary-hover">
+            <Icon name="ph:arrow-right" class="size-5" />
+          </button>
+          <ul id="hero-results" role="listbox" hidden class="absolute inset-x-0 top-[62px] z-20 max-h-[360px] overflow-y-auto rounded-card border border-hairline bg-canvas p-2 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.25)]"></ul>
+        </div>
+
+        <p class="mt-6 text-[14px] text-muted">{t('home.try')}</p>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {
+            chips.map((x) => (
+              <li>
+                <a href={lp(`/${x.slug}`)} class:list={['chip', `cat-${x.category}`]}>
+                  <Icon name={x.icon} class="size-4 cat-text" />
+                  {x.name}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="reveal" style="--i:2"><HeroDemos /></div>
+    </div>
+  </section>
+
+  <!-- Tools drifting right to left -->
+  <section class="border-y border-hairline bg-pearl py-4" aria-label={t('home.marqueeLabel')}>
+    {
+      [rowA, rowB].map((row, r) => (
+        <div class:list={['marquee overflow-hidden', r && 'mt-2.5']}>
+          <div class="marquee-track" style={`--dur:${r ? 95 : 80}s`}>
+            {[0, 1].map((dup) => (
+              <ul class="flex shrink-0 gap-2.5" data-dup={dup ? '' : undefined} aria-hidden={dup ? 'true' : undefined}>
+                {row.map((x) => (
+                  <li>
+                    <a href={lp(`/${x.slug}`)} tabindex={dup ? -1 : undefined} class:list={['press flex items-center gap-2 rounded-full border border-hairline bg-canvas py-1.5 pr-4 pl-1.5 text-[14px] whitespace-nowrap text-ink hover:border-(--c)', `cat-${x.category}`]}>
+                      <span class="cat-solid size-7 rounded-full">
+                        <Icon name={x.icon} class="size-4" />
+                      </span>
+                      {x.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </section>
+
+  <!-- Category flashcards -->
+  <section class="container-page pt-14" aria-label={t('home.catsLabel')}>
+    <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
+      {
+        categoryOrder.map((c, i) => {
+          const pickTool = toolBySlug.get(topPick[c]);
+          return (
+            <li class:list={['reveal', i === 4 && 'col-span-2 md:col-span-1']} style={`--i:${i}`}>
+              <div class:list={['cat-card group relative flex h-full min-h-[190px] flex-col overflow-hidden rounded-[24px] p-5 text-white', `cat-${c}`]} style={`--i:${i}`}>
+                <Icon name={categories[c].icon} class="cat-ghost pointer-events-none absolute -top-3 -right-4 size-28 opacity-[0.16]" />
+                <span class="flash-icon grid size-11 place-items-center rounded-[13px] bg-white/20 ring-1 ring-white/30">
+                  <Icon name={categories[c].icon} class="size-6" />
+                </span>
+                <a href={lp(`/${categories[c].slug}`)} class="mt-4 text-[19px] leading-tight font-semibold tracking-[-0.01em] after:absolute after:inset-0 focus-visible:outline-white">
+                  {categories[c].name}
+                </a>
+                <span class="mt-1 text-[13px] leading-snug text-white/85">{t(`home.blurb.${c}` as 'home.blurb.pdf')}</span>
+                <span class="mt-auto flex items-center justify-between gap-2 pt-4">
+                  <span class="rounded-full bg-white/20 px-2.5 py-1 text-[12px] font-semibold">{t('home.catCount', { n: toolsIn(c).length })}</span>
+                  <span class="grid size-8 place-items-center rounded-full bg-white text-(--v2) transition-transform group-hover:translate-x-1">
+                    <Icon name="ph:arrow-right-bold" class="size-4" />
+                  </span>
+                </span>
+                {pickTool && (
+                  <a href={lp(`/${pickTool.slug}`)} class="relative z-10 mt-3 truncate rounded-xl bg-black/15 px-3 py-2 text-[12px] hover:bg-black/25">
+                    <span class="text-white/75">{t('home.catPick')}:</span> <span class="font-semibold">{pickTool.name}</span>
+                  </a>
+                )}
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+  </section>
+
+  <!-- Trending, filterable by category -->
+  <section class="container-page pt-20" aria-labelledby="trend-h">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h2 id="trend-h" class="flex items-center gap-2 text-[26px] font-bold leading-tight tracking-[-0.035em] sm:text-[34px]">
+          {t('home.trendH')}
+          <Icon name="ph:fire-fill" class="size-8 text-[#f25a0c]" />
+        </h2>
+        <p class="mt-2 text-[17px] text-muted">{t('home.trendP')}</p>
+      </div>
+      <a href={lp('/tools')} class="inline-flex items-center gap-1 text-[17px] text-primary hover:underline">
+        {t('home.seeAll', { n: freeCount })} <Icon name="ph:arrow-right" class="size-4" />
+      </a>
+    </div>
+
+    <div role="tablist" aria-label={t('home.tabsLabel')} class="-mx-4 mt-7 flex gap-2 overflow-x-auto scrollbar-none px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" data-trend-tabs>
+      {
+        tabs.map((tab, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${tab.key}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            aria-controls="trend-grid"
+            data-tab={tab.key}
+            class:list={['trend-tab press flex shrink-0 items-center gap-2 rounded-full border border-hairline bg-canvas py-1.5 pr-4 pl-1.5 text-[14px] font-semibold text-ink-2 hover:border-hairline-strong', tab.key === 'all' ? 'cat-convert' : `cat-${tab.key}`]}
+          >
+            <span class="cat-solid size-7 rounded-full"><Icon name={tab.icon} class="size-4" /></span>
+            {tab.label}
+          </button>
+        ))
+      }
+    </div>
+
+    <ul id="trend-grid" role="tabpanel" aria-labelledby="tab-all" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        [...trending.values()].map(({ tool: x, cats }) => (
+          <li data-cats={[...cats].join(' ')} hidden={!cats.has('all')}>
+            <ToolCard tool={x} hot={hot.has(x.slug)} />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- Exam presets: the one dark tile on the page -->
+  <section class="mt-24 bg-tile text-on-tile" aria-labelledby="exam-h">
+    <div class="container-page py-20">
+      <div class="max-w-2xl">
+        <h2 id="exam-h" class="text-[26px] font-bold leading-tight tracking-[-0.035em] text-on-tile sm:text-[36px]">
+          {t('home.examH')}
+        </h2>
+        <p class="mt-4 text-[18px] text-on-tile-muted">
+          {t('home.examP')}
+        </p>
+      </div>
+      <ul class="mt-10 -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scrollbar-none px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        {
+          exams.map((x) => (
+            <li class="w-[72%] shrink-0 snap-start sm:w-auto">
+              <a href={lp(`/${x.slug}`)} class="flash cat-exam group relative flex h-full flex-col overflow-hidden rounded-card bg-tile-2 p-5 ring-1 ring-white/8 hover:ring-white/20">
+                <span class="text-[19px] font-semibold text-on-tile">{x.label ?? x.name}</span>
+                <span class="mt-1 text-[14px] text-on-tile-muted">{x.specs?.find((s) => /Dimensions|Size/.test(s.key ?? s.label))?.value}</span>
+                <span class="mt-6 flex items-center justify-between">
+                  <span class="rounded-full bg-[linear-gradient(145deg,var(--v1),var(--v2))] px-2.5 py-1 text-[13px] font-semibold text-white">{examRange(x)}</span>
+                  <Icon name="ph:arrow-right" class="size-5 text-link-on-tile transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a href={lp('/exam-photo-tools')} class="mt-8 inline-flex items-center gap-1 text-[17px] text-link-on-tile hover:underline">
+        {t('home.examAll', { n: toolsIn('exam').length })} <Icon name="ph:arrow-right" class="size-4" />
+      </a>
+    </div>
+  </section>
+
+  <!-- Exact sizes -->
+  <section class="container-page pt-24" aria-labelledby="try-h">
+    <h2 id="try-h" class="text-[26px] font-bold leading-tight tracking-[-0.035em] sm:text-[34px]">{t('home.tryH')}</h2>
+    <p class="mt-2 max-w-[60ch] text-[17px] text-muted">{t('home.tryP')}</p>
+    <div class="mt-8 grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
+      <QuickCompress />
+      <div class="grid gap-4">
+      <div class="rounded-[28px] bg-parchment p-6 sm:p-8">
+        <span class="cat-solid cat-image size-12"><Icon name="ph:arrows-in-simple" class="size-6" /></span>
+        <h3 id="size-h" class="mt-4 text-[22px] leading-tight tracking-display sm:text-[26px]">{t('home.sizeH')}</h3>
+        <p class="mt-3 max-w-[48ch] text-muted">{t('home.sizeP')}</p>
+        <ul class="mt-6 flex flex-wrap gap-2">
+          {sizes.map((s) => <li><a href={s.href} class="chip bg-canvas px-4 py-2.5 text-[15px] font-semibold">{s.label}</a></li>)}
+          <li><a href={lp('/compress-image-20kb-to-50kb')} class="chip bg-canvas px-4 py-2.5 text-[15px] font-semibold">20-50 KB</a></li>
+        </ul>
+      </div>
+      <div class="rounded-[28px] bg-parchment p-6 sm:p-8">
+        <span class="cat-solid cat-pdf size-12"><Icon name="ph:file-pdf" class="size-6" /></span>
+        <h3 class="mt-4 text-[22px] leading-tight tracking-display sm:text-[26px]">{t('home.pdfH')}</h3>
+        <p class="mt-3 max-w-[48ch] text-muted">{t('home.pdfP')}</p>
+        <ul class="mt-6 flex flex-wrap gap-2">
+          {pdfSizes.map((s) => <li><a href={s.href} class="chip bg-canvas px-4 py-2.5 text-[15px] font-semibold">{s.label}</a></li>)}
+          {jpgUnder100 && <li><a href={lp(`/${jpgUnder100.slug}`)} class="chip bg-canvas px-4 py-2.5 text-[15px] font-semibold">{jpgUnder100.name}</a></li>}
+        </ul>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Steps + privacy -->
+  <section class="container-page pt-24" aria-labelledby="steps-h">
+    <div class="grid items-center gap-10 rounded-[28px] border border-hairline p-7 sm:p-10 lg:grid-cols-[1fr_2fr]">
+      <div>
+        <h2 id="steps-h" class="text-[26px] font-bold leading-tight tracking-[-0.035em] sm:text-[34px]">{t('home.stepsH')}</h2>
+        <p class="mt-3 text-[17px] text-muted">{t('home.stepsP')}</p>
+      </div>
+      <ol class="grid gap-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-hairline">
+        {
+          steps.map((s, n) => (
+            <li class="flex gap-4 sm:flex-col sm:items-center sm:px-6 sm:text-center">
+              <span class="relative grid size-14 shrink-0 place-items-center rounded-[16px] bg-primary-soft text-primary">
+                <Icon name={s.i} class="size-7" />
+                <span class="absolute -top-2 -left-2 grid size-6 place-items-center rounded-full bg-primary text-[12px] font-semibold text-white">{n + 1}</span>
+              </span>
+              <span>
+                <span class="block text-[17px] font-semibold text-ink">{s.h}</span>
+                <span class="mt-1 block text-[14px] text-muted">{s.p}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <ul class="mt-4 grid gap-4 md:grid-cols-3">
+      {
+        features.map((f) => (
+          <li class="flex gap-4 rounded-card bg-parchment p-6">
+            <Icon name={f.i} class="size-6 shrink-0 text-primary" />
+            <span>
+              <span class="block text-[17px] font-semibold text-ink">{f.h}</span>
+              <span class="mt-1 block text-[14px] leading-snug text-muted">{f.p}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="container-prose pt-24">
+    <Faq faqs={faqs} />
+  </section>
+</Layout>
+
+<script>
+  import { bindCombobox } from '../scripts/combobox';
+  import { localHref, tr } from '../lib/i18n-client';
+  const input = document.getElementById('hero-search') as HTMLInputElement;
+  const list = document.getElementById('hero-results')!;
+  bindCombobox(input, list, (s) => {
+    list.hidden = s === 'idle';
+    input.setAttribute('aria-expanded', String(s !== 'idle'));
+    if (s === 'empty') {
+      const li = document.createElement('li');
+      li.className = 'px-3 py-3 text-[14px] text-muted';
+      li.textContent = tr('noMatch');
+      list.replaceChildren(li);
+    }
+  });
+  document.getElementById('hero-go')!.addEventListener('click', () => {
+    const first = list.querySelector<HTMLElement>('[data-slug]');
+    location.href = first ? localHref(`/${first.dataset.slug}`) : `${localHref('/tools')}?q=${encodeURIComponent(input.value)}`;
+  });
+  document.addEventListener('click', (e) => {
+    if (!(e.target as HTMLElement).closest('#hero-search, #hero-results')) list.hidden = true;
+  });
+
+  // Trending tabs: show the cards tagged with the chosen category.
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-trend-tabs] [role=tab]')];
+  const grid = document.getElementById('trend-grid')!;
+  const select = (tab: HTMLButtonElement, focus = false) => {
+    for (const x of tabs) {
+      const on = x === tab;
+      x.setAttribute('aria-selected', String(on));
+      x.tabIndex = on ? 0 : -1;
+    }
+    grid.setAttribute('aria-labelledby', tab.id);
+    for (const li of grid.children as HTMLCollectionOf<HTMLElement>) li.hidden = !li.dataset.cats!.split(' ').includes(tab.dataset.tab!);
+    if (focus) tab.focus();
+  };
+  tabs.forEach((tab, i) => {
+    tab.tabIndex = i ? -1 : 0;
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (step) select(tabs[(i + step + tabs.length) % tabs.length], true);
+    });
+  });
+</script>

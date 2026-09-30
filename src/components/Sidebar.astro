@@ -1,0 +1,161 @@
+---
+import { Icon } from 'astro-icon/components';
+import { categoryOrder, getCatalog } from '../data/tools';
+import type { Category } from '../data/types';
+import { getLangFromUrl, stripLang, useTranslatedPath, useTranslations } from '../i18n/utils';
+
+interface Props {
+  category?: Category;
+  slug?: string;
+}
+const { category, slug } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const lp = useTranslatedPath(lang);
+const { categories, toolsIn } = getCatalog(lang);
+const onAll = stripLang(Astro.url.pathname) === '/tools';
+
+const groups = categoryOrder.map((c) => {
+  const list = toolsIn(c).filter((t) => t.tier === 'free');
+  const top = [...list.filter((t) => t.popular), ...list.filter((t) => !t.popular)].slice(0, 8);
+  if (slug && !top.some((t) => t.slug === slug)) {
+    const cur = list.find((t) => t.slug === slug);
+    if (cur) top.splice(7, 1, cur);
+  }
+  return { key: c, meta: categories[c], tools: top, total: toolsIn(c).length };
+});
+---
+
+<script is:inline>
+  // Apply the saved sidebar choice before paint so the page does not jump.
+  try {
+    if (localStorage.getItem('108pdf-side') === 'closed') document.documentElement.dataset.side = 'closed';
+  } catch {}
+</script>
+<button
+  type="button"
+  data-side-toggle
+  aria-expanded="true"
+  data-hide={t('sidebar.hide')}
+  data-show={t('sidebar.show')}
+  aria-label={t('sidebar.hide')}
+  title={t('sidebar.hide')}
+  class="side-toggle press fixed top-1/2 z-30 hidden size-6 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-canvas text-muted shadow-sm hover:border-hairline-strong hover:text-ink lg:grid"
+>
+  <Icon name="ph:caret-left-bold" class="size-3.5 [[data-side=closed]_&]:rotate-180" />
+</button>
+
+<nav id="tool-sidebar" aria-label={t('sidebar.label')} class="hidden lg:block">
+  <div class="sticky top-20 grid max-h-[calc(100dvh-6rem)] gap-1 overflow-y-auto scrollbar-none pb-6">
+    <a href={lp('/tools')} aria-current={onAll ? 'page' : undefined} class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-ink hover:bg-parchment aria-[current=page]:bg-primary-soft aria-[current=page]:font-semibold aria-[current=page]:text-primary">
+      <Icon name="ph:squares-four" class="size-5" /> {t('sidebar.all')}
+    </a>
+    {
+      groups.map((g) => (
+        <details open={g.key === category} class="group/cat">
+          <summary class:list={['flex items-center gap-3 rounded-xl px-2 py-2 text-[15px] text-ink hover:bg-parchment', g.key === category && !slug && 'bg-primary-soft font-semibold text-primary']}>
+            <span class:list={['cat-icon size-8 rounded-[9px]', `cat-${g.key}`]}>
+              <Icon name={g.meta.icon} class="size-[18px]" />
+            </span>
+            <span class="flex-1">{g.meta.name}</span>
+            <Icon name="ph:caret-down" class="size-4 text-muted transition-transform group-open/cat:rotate-180" />
+          </summary>
+          <ul class="mt-1 mb-2 ml-[26px] grid gap-0.5 border-l border-hairline pl-3">
+            {g.tools.map((tool) => (
+              <li>
+                <a
+                  href={lp(`/${tool.slug}`)}
+                  aria-current={tool.slug === slug ? 'page' : undefined}
+                  class="block truncate rounded-lg px-2.5 py-1.5 text-[14px] text-muted hover:bg-parchment hover:text-ink aria-[current=page]:bg-primary-soft aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+                >
+                  {tool.name}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href={lp(`/${g.meta.slug}`)} class="block rounded-lg px-2.5 py-1.5 text-[14px] text-primary hover:underline">
+                {t('sidebar.seeAll', { n: g.total })}
+              </a>
+            </li>
+          </ul>
+        </details>
+      ))
+    }
+
+    <div class="my-3 border-t border-hairline"></div>
+    <a href={lp('/tools#favorites')} class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-ink hover:bg-parchment">
+      <Icon name="ph:star" class="size-5" /> {t('sidebar.favorites')}
+    </a>
+    <div data-recent-wrap hidden>
+      <p class="flex items-center gap-3 px-3 pt-2.5 pb-1 text-[15px] text-ink">
+        <Icon name="ph:clock-counter-clockwise" class="size-5" /> {t('sidebar.recent')}
+      </p>
+      <ul data-recent class="ml-[26px] grid gap-0.5 border-l border-hairline pl-3"></ul>
+    </div>
+
+    <div class="mt-4 rounded-card border border-hairline bg-parchment p-4">
+      <span class="grid size-9 place-items-center rounded-full bg-canvas text-primary"><Icon name="ph:crown-simple" class="size-5" /></span>
+      <p class="mt-3 text-[15px] font-semibold text-ink">108pdf Pro</p>
+      <p class="mt-1 text-[13px] leading-snug text-muted">{t('sidebar.proText')}</p>
+      <a href={lp('/pricing')} class="btn btn-primary mt-3 w-full py-2 text-[14px]">{t('sidebar.proCta')} <Icon name="ph:arrow-right" class="size-4" /></a>
+    </div>
+  </div>
+</nav>
+
+<script>
+  // Sidebar open/close: a manual choice is remembered; opening a file folds it away for the dashboard.
+  const KEY = '108pdf-side';
+  const root = document.documentElement;
+  const toggle = document.querySelector<HTMLButtonElement>('[data-side-toggle]');
+  let manual = false;
+  const setClosed = (closed: boolean) => {
+    if (closed) root.dataset.side = 'closed';
+    else delete root.dataset.side;
+    if (toggle) {
+      const label = closed ? toggle.dataset.show! : toggle.dataset.hide!;
+      toggle.setAttribute('aria-expanded', String(!closed));
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+    }
+  };
+  const saved = () => {
+    try {
+      return localStorage.getItem(KEY) === 'closed';
+    } catch {
+      return false;
+    }
+  };
+  setClosed(saved());
+  toggle?.setAttribute('aria-controls', 'tool-sidebar');
+  toggle?.addEventListener('click', () => {
+    const closed = root.dataset.side !== 'closed';
+    manual = true;
+    setClosed(closed);
+    try {
+      localStorage.setItem(KEY, closed ? 'closed' : 'open');
+    } catch {}
+  });
+  document.addEventListener('tool:stage', (e) => {
+    const stage = (e as CustomEvent<string>).detail;
+    if (stage === 'empty') setClosed(saved());
+    else if (!manual) setClosed(true);
+  });
+
+  import { getRecent } from '../scripts/favorites';
+  import { loadIndex } from '../scripts/search';
+  import { localHref } from '../lib/i18n-client';
+
+  const recent = getRecent().slice(0, 5);
+  const wrap = document.querySelector<HTMLElement>('[data-recent-wrap]');
+  const list = document.querySelector<HTMLElement>('[data-recent]');
+  if (recent.length && wrap && list) {
+    loadIndex().then((index) => {
+      const names = new Map(index.map((e) => [e.s, e.n]));
+      list.innerHTML = recent
+        .filter((s) => names.has(s))
+        .map((s) => `<li><a href="${localHref(`/${s}`)}" class="block truncate rounded-lg px-2.5 py-1.5 text-[14px] text-muted hover:bg-parchment hover:text-ink">${names.get(s)!.replace(/</g, '&lt;')}</a></li>`)
+        .join('');
+      wrap.hidden = !list.children.length;
+    });
+  }
+</script>

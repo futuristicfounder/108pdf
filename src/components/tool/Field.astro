@@ -1,0 +1,48 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  type?: 'number' | 'text' | 'range' | 'date' | 'color' | 'password';
+  value?: string | number;
+  min?: number;
+  max?: number;
+  step?: number | 'any';
+  suffix?: string;
+  help?: string;
+  placeholder?: string;
+  showIf?: string;
+  inputmode?: 'decimal' | 'numeric' | 'text';
+}
+const { name, label, type = 'number', value, min, max, step, suffix, help, placeholder, showIf, inputmode } = Astro.props;
+const id = `f-${name}`;
+---
+
+<div data-show={showIf} class="min-w-0">
+  <label for={id} class="field-label flex items-center justify-between">
+    <span>{label}</span>
+    {type === 'range' && <output for={id} data-out={name} class="text-[13px] font-normal text-muted">{value}{suffix}</output>}
+  </label>
+  {
+    type === 'range' ? (
+      <input id={id} name={name} type="range" value={value} min={min} max={max} step={step} data-suffix={suffix} class="w-full accent-(--primary)" />
+    ) : (
+      <div class="relative">
+        <input
+          id={id}
+          name={name}
+          type={type}
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          placeholder={placeholder}
+          inputmode={inputmode ?? (type === 'number' ? 'decimal' : undefined)}
+          class:list={['field-input', suffix && 'pr-12']}
+          aria-describedby={help ? `${id}-help` : undefined}
+        />
+        {suffix && <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[14px] text-muted">{suffix}</span>}
+      </div>
+    )
+  }
+  {help && <p id={`${id}-help`} class="field-help">{help}</p>}
+</div>

@@ -1,0 +1,25 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  options: { value: string | number; label: string; hint?: string }[];
+  value?: string | number;
+  showIf?: string;
+}
+const { name, label, options, value, showIf } = Astro.props;
+const current = String(value ?? options[0]?.value);
+---
+
+<fieldset data-show={showIf} class="min-w-0">
+  <legend class="field-label">{label}</legend>
+  <div class="flex flex-wrap gap-2">
+    {
+      options.map((o) => (
+        <label class="chip cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-primary-hover" title={o.hint}>
+          <input type="radio" class="sr-only" name={name} value={String(o.value)} checked={String(o.value) === current} />
+          {o.label}
+        </label>
+      ))
+    }
+  </div>
+</fieldset>

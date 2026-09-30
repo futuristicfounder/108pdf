@@ -1,0 +1,210 @@
+---
+import { Icon } from 'astro-icon/components';
+import Layout from '../layouts/Layout.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ToolApp from '../components/tool/ToolApp.astro';
+import ToolCard from '../components/ToolCard.astro';
+import Faq from '../components/Faq.astro';
+import { getCatalog } from '../data/tools';
+import type { Tool } from '../data/types';
+import { getLangFromUrl, localizePath, useTranslatedPath, useTranslations } from '../i18n/utils';
+
+interface Props {
+  slug: string;
+}
+const lang = getLangFromUrl(Astro.url);
+const tr = useTranslations(lang);
+const lp = useTranslatedPath(lang);
+const { toolBySlug, categories, toolsIn } = getCatalog(lang);
+const t = toolBySlug.get(Astro.props.slug)!;
+const cat = categories[t.category];
+const site = Astro.site!.toString().replace(/\/$/, '');
+const url = `${site}${localizePath(`/${t.slug}`, lang)}`;
+const isSoon = t.tier === 'soon';
+
+let related = (t.related ?? []).map((s) => toolBySlug.get(s)).filter((x): x is Tool => !!x && x.slug !== t.slug);
+if (related.length < 3) {
+  for (const x of toolsIn(t.category)) {
+    if (related.length >= 3) break;
+    if (x.slug !== t.slug && x.tier === 'free' && !related.includes(x)) related.push(x);
+  }
+}
+related = related.slice(0, 3);
+
+const STEP_ICONS = ['ph:upload-simple', 'ph:sliders-horizontal', 'ph:download-simple'];
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: tr('crumbs.home'), item: `${site}${localizePath('/', lang)}` },
+      { '@type': 'ListItem', position: 2, name: cat.name, item: `${site}${localizePath(`/${cat.slug}`, lang)}` },
+      { '@type': 'ListItem', position: 3, name: t.name, item: url },
+    ],
+  },
+];
+if (!isSoon) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: t.name,
+    url,
+    description: t.description,
+    inLanguage: lang,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any (runs in the browser)',
+    browserRequirements: 'Requires JavaScript and a modern browser',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+    publisher: { '@type': 'Organization', name: '108pdf', url: `${site}/` },
+  });
+  if (t.steps.length)
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      name: tr('tool.howTo', { name: t.name }),
+      inLanguage: lang,
+      totalTime: 'PT1M',
+      step: t.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: s })),
+    });
+  if (t.faqs.length)
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: t.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    });
+}
+---
+
+<Layout title={t.title} description={t.description} path={`/${t.slug}`} noindex={isSoon} jsonLd={jsonLd}>
+  <div class="container-page side-shell pt-6">
+    <Sidebar category={t.category} slug={t.slug} />
+
+    <div class="min-w-0">
+      <div class="flex items-center justify-between gap-4">
+        <Breadcrumbs items={[{ href: lp('/'), label: tr('crumbs.home') }, { href: lp(`/${cat.slug}`), label: cat.name }, { href: lp(`/${t.slug}`), label: t.name }]} />
+        <button type="button" data-fav={t.slug} aria-pressed="false" class="group press hidden shrink-0 items-center gap-1.5 rounded-full border border-hairline px-3.5 py-2 text-[13px] text-ink hover:border-hairline-strong aria-pressed:border-primary aria-pressed:text-primary sm:inline-flex">
+          <Icon name="ph:star" class="size-4 group-aria-pressed:hidden" />
+          <Icon name="ph:star-fill" class="hidden size-4 group-aria-pressed:block" />
+          <span class="group-aria-pressed:hidden">{tr('tool.fav')}</span>
+          <span class="hidden group-aria-pressed:inline">{tr('tool.faved')}</span>
+        </button>
+      </div>
+
+      <header class="mt-5 mb-7 max-w-3xl">
+        <div class="mb-3 flex items-center gap-2.5">
+          <span class:list={['cat-solid size-9 rounded-[10px]', `cat-${t.category}`]}><Icon name={t.icon} class="size-5" /></span>
+          <span class="text-[15px] font-semibold text-ink">{t.name}</span>
+          {isSoon ? <span class="badge-soon">{tr('badge.soon')}</span> : <span class="badge-free">{tr('badge.free')}</span>}
+        </div>
+        <h1 class="text-[34px] leading-[1.08] tracking-display sm:text-[44px] lg:text-[50px]">
+          {t.h1}. <span class="text-primary">{isSoon ? tr('tool.accent.pro') : tr(`tool.accent.${t.category}`)}</span>
+        </h1>
+        <p class="mt-3 max-w-[60ch] text-[17px] text-muted sm:text-[19px]">{t.lead}</p>
+      </header>
+
+      {
+        isSoon ? (
+          <section class="rounded-[24px] border border-hairline bg-parchment px-6 py-12 text-center sm:px-10">
+            <span class="mx-auto grid size-14 place-items-center rounded-full bg-canvas text-primary">
+              <Icon name="ph:hourglass-medium" class="size-7" />
+            </span>
+            <h2 class="mt-5 text-[26px] tracking-display">{tr('tool.proH')}</h2>
+            <p class="mx-auto mt-2 max-w-[52ch] text-muted">{tr('tool.proP', { name: t.name })}</p>
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+              <a href={lp('/tools')} class="btn btn-primary btn-lg">
+                {tr('tool.proCta')}
+              </a>
+              {related[0] && (
+                <a href={lp(`/${related[0].slug}`)} class="btn btn-ghost btn-lg">
+                  {tr('tool.try', { name: related[0].name })}
+                </a>
+              )}
+            </div>
+          </section>
+        ) : (
+          <ToolApp tool={t} />
+        )
+      }
+
+      {
+        t.specs && (
+          <section class="mt-8 rounded-card border border-hairline p-5 sm:p-6" aria-labelledby="spec-h">
+            <h2 id="spec-h" class="text-[19px] font-semibold">
+              {tr('tool.specs')}
+            </h2>
+            <dl class="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+              {t.specs.map((s) => (
+                <div>
+                  <dt class="text-[13px] text-muted">{s.label}</dt>
+                  <dd class="mt-0.5 text-[16px] font-semibold text-ink">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {t.specsNote && <p class="mt-5 text-[13px] text-muted">{t.specsNote}</p>}
+          </section>
+        )
+      }
+
+      {
+        t.steps.length > 0 && (
+          <section class="mt-16" aria-labelledby="steps-h">
+            <h2 id="steps-h" class="text-[26px] leading-tight tracking-display sm:text-[30px]">
+              {tr('tool.steps', { name: t.name })}
+            </h2>
+            <ol class="mt-6 grid gap-3 md:grid-cols-3">
+              {t.steps.map((s, i) => (
+                <li class="flex gap-4 rounded-card border border-hairline p-5">
+                  <span class="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-[14px] font-semibold text-white">{i + 1}</span>
+                  <span class="min-w-0">
+                    <Icon name={STEP_ICONS[i] ?? 'ph:check'} class="mb-2 size-6 text-primary" />
+                    <span class="block text-[15px] leading-snug text-ink-2">{s}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
+
+      {
+        t.body.length > 0 && (
+          <article class="prose-108 mt-6 max-w-[72ch]">
+            {t.body.map((b) => (
+              <>
+                <h2>{b.h}</h2>
+                {b.p.filter(Boolean).map((p) => (
+                  <p>{p}</p>
+                ))}
+              </>
+            ))}
+          </article>
+        )
+      }
+
+      {t.faqs.length > 0 && <div class="mt-16 max-w-[820px]"><Faq faqs={t.faqs} /></div>}
+
+      {
+        related.length > 0 && (
+          <section class="mt-16" aria-labelledby="rel-h">
+            <div class="flex items-end justify-between gap-4">
+              <h2 id="rel-h" class="text-[26px] leading-tight tracking-display sm:text-[30px]">
+                {tr('tool.related')}
+              </h2>
+              <a href={lp(`/${cat.slug}`)} class="inline-flex items-center gap-1 text-[15px] text-primary hover:underline">
+                {tr('tool.seeAll')} <Icon name="ph:arrow-right" class="size-4" />
+              </a>
+            </div>
+            <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {related.map((r) => (
+                <ToolCard tool={r} />
+              ))}
+            </div>
+          </section>
+        )
+      }
+    </div>
+  </div>
+</Layout>

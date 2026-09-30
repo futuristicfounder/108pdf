@@ -1,0 +1,15 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Something went wrong | 108pdf" description="Something went wrong on our side. Please try again in a moment." noindex>
+  <section class="container-page pt-20 pb-20 text-center">
+    <p class="text-[15px] font-semibold text-primary">500</p>
+    <h1 class="mt-2 text-[40px] tracking-display sm:text-[52px]">Something went wrong.</h1>
+    <p class="mx-auto mt-3 max-w-[44ch] text-[18px] text-muted">Our side hit a snag. Your files are safe: they never leave your browser. Try again, or pick another tool.</p>
+    <div class="mt-8 flex justify-center gap-3">
+      <button type="button" onclick="location.reload()" class="btn btn-primary btn-lg">Try again</button>
+      <a href="/" class="btn btn-ghost btn-lg">Go home</a>
+    </div>
+  </section>
+</Layout>

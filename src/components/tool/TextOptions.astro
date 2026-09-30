@@ -1,0 +1,158 @@
+---
+import type { Tool } from '../../data/types';
+import Segmented from './Segmented.astro';
+import Field from './Field.astro';
+import Toggle from './Toggle.astro';
+import { getLangFromUrl, useTranslations } from '../../i18n/utils';
+
+/* Options for the img-text engine: caption, text, watermark and logo. */
+
+interface Props {
+  tool: Tool;
+}
+const { tool: t } = Astro.props;
+const tr = useTranslations(getLangFromUrl(Astro.url));
+const p = t.preset ?? {};
+const op = p.op ?? 'text';
+const d = (k: string, v: string | number | boolean) => p.defaults?.[k] ?? v;
+const today = new Date();
+const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+const positions = [
+  ['tl', 'opt.posTL'],
+  ['tc', 'opt.posTC'],
+  ['tr', 'opt.posTR'],
+  ['ml', 'opt.posML'],
+  ['mc', 'opt.posMC'],
+  ['mr', 'opt.posMR'],
+  ['bl', 'opt.posBL'],
+  ['bc', 'opt.posBC'],
+  ['br', 'opt.posBR'],
+] as const;
+---
+
+<input type="hidden" name="op" value={op} />
+
+{
+  op === 'caption' && (
+    <>
+      <Field name="captionName" label={tr('opt.name')} type="text" value="" placeholder={tr('opt.namePh')} inputmode="text" />
+      <Field name="captionDate" label={tr('opt.dateTaken')} type="text" value={dateStr} inputmode="text" help={tr('opt.dateHelp')} />
+      <Segmented
+        name="placement"
+        label={tr('opt.placement')}
+        value="below"
+        options={[
+          { value: 'below', label: tr('opt.belowPhoto') },
+          { value: 'inside', label: tr('opt.onPhoto') },
+        ]}
+      />
+      <Field name="stripPct" label={tr('opt.stripHeight')} type="range" value={d('stripPct', 18) as number} min={8} max={40} step={1} suffix="%" />
+      <div class="grid grid-cols-2 gap-3">
+        <Field name="textColor" label={tr('opt.textColour')} type="color" value="#000000" />
+        <Field name="bg" label={tr('opt.stripColour')} type="color" value="#ffffff" />
+      </div>
+      <Field name="maxKB" label={tr('opt.maxFile')} value={p.maxKB ?? ''} min={0} step="any" suffix="KB" placeholder={tr('opt.noLimit')} />
+    </>
+  )
+}
+
+{
+  (op === 'text' || op === 'watermark') && (
+    <Field name="text" label={tr('opt.yourText')} type="text" value={d('text', op === 'watermark' ? tr('opt.wmDefault') : '') as string} placeholder={tr('opt.textPh')} inputmode="text" help={op === 'text' ? tr('opt.textHelp') : undefined} />
+  )
+}
+
+{
+  op === 'text' && (
+    <>
+      <div class="grid grid-cols-2 gap-3">
+        <Field name="size" label={tr('opt.textSize')} type="range" value={d('size', 8) as number} min={2} max={30} step={0.5} suffix="%" />
+        <Field name="color" label={tr('opt.colour')} type="color" value={d('color', '#ffffff') as string} />
+      </div>
+      <Segmented
+        name="font"
+        label={tr('opt.font')}
+        value={d('font', 'sans') as string}
+        options={[
+          { value: 'sans', label: 'Sans' },
+          { value: 'serif', label: 'Serif' },
+          { value: 'mono', label: 'Mono' },
+          { value: 'hand', label: tr('opt.fontHand') },
+          { value: 'impact', label: 'Impact' },
+        ]}
+      />
+      <Toggle name="bold" label={tr('opt.bold')} checked={d('bold', true) as boolean} />
+      <Toggle name="outline" label={tr('opt.outline')} checked={d('outline', true) as boolean} help={tr('opt.outlineHelp')} />
+      <Toggle name="box" label={tr('opt.box')} checked={d('box', false) as boolean} />
+    </>
+  )
+}
+
+{
+  op === 'watermark' && (
+    <>
+      <div class="grid grid-cols-2 gap-3">
+        <Field name="size" label={tr('opt.textSize')} type="range" value={d('size', 10) as number} min={2} max={40} step={0.5} suffix="%" />
+        <Field name="color" label={tr('opt.colour')} type="color" value={d('color', '#ffffff') as string} />
+      </div>
+      <Field name="opacity" label={tr('opt.opacity')} type="range" value={d('opacity', 35) as number} min={5} max={100} step={1} suffix="%" />
+      <Segmented
+        name="angle"
+        label={tr('opt.angle')}
+        value={-30}
+        options={[
+          { value: 0, label: tr('opt.flat') },
+          { value: -30, label: tr('opt.diagonal') },
+          { value: 30, label: tr('opt.reverse') },
+        ]}
+      />
+      <Toggle name="tiled" label={tr('opt.tiled')} checked={d('tiled', true) as boolean} help={tr('opt.tiledHelp')} />
+    </>
+  )
+}
+
+{
+  op === 'logo' && (
+    <>
+      <label class="block">
+        <span class="field-label">{tr('opt.logoFile')}</span>
+        <input type="file" name="logo" accept="image/*,.heic,.heif,.tif,.tiff,.svg" class="field-input file:mr-3 file:rounded-full file:border-0 file:bg-primary-soft file:px-3 file:py-1 file:text-primary" />
+        <span class="field-help">{tr('opt.logoHelp')}</span>
+      </label>
+      <Field name="size" label={tr('opt.logoSize')} type="range" value={d('size', 20) as number} min={3} max={80} step={1} suffix="%" />
+      <Field name="opacity" label={tr('opt.opacity')} type="range" value={d('opacity', 100) as number} min={5} max={100} step={1} suffix="%" />
+    </>
+  )
+}
+
+{
+  (op === 'text' || op === 'logo') && (
+    <label class="block">
+      <span class="field-label">{tr('opt.position')}</span>
+      <select name="position" class="field-input">
+        {positions.map(([v, k]) => (
+          <option value={v} selected={v === (d('position', op === 'logo' ? 'br' : 'bc') as string)}>
+            {tr(k)}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+{
+  op !== 'caption' && (
+    <Segmented
+      name="format"
+      label={tr('opt.format')}
+      value="keep"
+      options={[
+        { value: 'keep', label: tr('opt.same') },
+        { value: 'jpeg', label: 'JPG' },
+        { value: 'png', label: 'PNG' },
+      ]}
+    />
+  )
+}
+
+<p class="text-[13px] text-muted">{tr('opt.previewNote')}</p>

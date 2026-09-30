@@ -1,0 +1,158 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Tool } from '../../data/types';
+import ToolOptions from './ToolOptions.astro';
+import IconTemplates from '../IconTemplates.astro';
+import { getLangFromUrl, useTranslations } from '../../i18n/utils';
+import type { UIKey } from '../../i18n/ui/en';
+import en from '../../i18n/ui/en';
+
+interface Props {
+  tool: Tool;
+}
+const { tool: t } = Astro.props;
+const tr = useTranslations(getLangFromUrl(Astro.url));
+const isPdfInput = (t.accept ?? '').includes('pdf');
+const isImgInput = (t.accept ?? '').includes('image/');
+const noInput = t.input === 'none';
+const multiple = !!t.multiple;
+const formats = t.formats ?? (isPdfInput ? 'PDF' : tr('app.formatsImg'));
+const dropIcon = isImgInput ? 'ph:image' : isPdfInput ? 'ph:file-pdf' : t.icon;
+// Multi-purpose engines can name their button per operation, e.g. "verb.img-dpi.check".
+const opVerb = `verb.${t.engine}.${t.preset?.op}`;
+const verb = t.preset?.op && opVerb in en ? tr(opVerb as UIKey) : t.engine ? tr(`verb.${t.engine}` as UIKey) : tr('verb.default');
+---
+
+<section
+  id="tool-app"
+  class="rounded-[24px] border border-hairline bg-canvas p-3 sm:p-4"
+  data-engine={t.engine}
+  data-slug={t.slug}
+  data-accept={t.accept}
+  data-multiple={String(multiple)}
+  data-input={t.input}
+  data-min-files={t.minFiles}
+  data-preset={JSON.stringify(t.preset ?? {})}
+  aria-label={tr('app.label', { name: t.name })}
+>
+  <!-- Empty: drop zone -->
+  <div data-stage="empty" hidden={noInput}>
+    <label
+      data-drop
+      class:list={['drop-tint group flex min-h-[300px] cursor-pointer flex-col items-center justify-center gap-4 rounded-[18px] border-2 border-dashed px-6 py-12 text-center transition-colors sm:min-h-[340px]', `cat-${t.category}`]}
+    >
+      <span class:list={['cat-solid size-16 rounded-[18px] transition-transform duration-300 group-hover:-translate-y-1 group-hover:rotate-[-4deg]', `cat-${t.category}`]}>
+        <Icon name={dropIcon} class="size-8" />
+      </span>
+      <span class="btn btn-primary btn-lg pointer-events-none">
+        <Icon name="ph:upload-simple" class="size-5" />
+        {multiple ? tr('app.chooseFiles') : tr('app.chooseFile')}
+      </span>
+      <span class="text-[15px] text-muted">
+        {multiple ? tr('app.dropThem') : tr('app.dropIt')}<span class="hidden sm:inline">{tr('app.paste')}</span>
+      </span>
+      <input type="file" class="sr-only" accept={t.accept === '*' ? undefined : t.accept} multiple={multiple} data-input />
+      <span class="mt-2 inline-flex items-center gap-1.5 text-[13px] text-muted">
+        <Icon name="ph:shield-check" class="size-4 shrink-0 text-success" />
+        {tr('app.local', { formats })}
+      </span>
+    </label>
+    {
+      t.preset?.op === 'scan' && (
+        <label class="btn btn-quiet mx-auto mt-3 flex w-fit cursor-pointer">
+          <Icon name="ph:camera" class="size-5" /> {tr('app.camera')}
+          <input type="file" class="sr-only" accept="image/*" capture="environment" data-camera />
+        </label>
+      )
+    }
+  </div>
+
+  <!-- Working: files + options -->
+  <div data-stage="work" hidden={!noInput} class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="min-w-0 rounded-[18px] bg-parchment p-4 sm:p-5 lg:min-h-[560px]">
+      <div class="mb-3 flex items-center justify-between gap-3" hidden={noInput}>
+        <h2 class="text-[17px] font-semibold" data-count>{tr('app.files')}</h2>
+        <div class="flex items-center gap-1">
+          {
+            multiple && (
+              <button type="button" data-add class="btn btn-quiet bg-canvas px-3.5 py-2 text-[14px]">
+                <Icon name="ph:plus" class="size-4" /> {tr('app.addMore')}
+              </button>
+            )
+          }
+          <button type="button" data-reset class="btn px-3.5 py-2 text-[14px] text-primary hover:bg-canvas">{tr('app.startOver')}</button>
+        </div>
+      </div>
+      <details data-files-box class="group" open>
+        <summary class="mb-2 cursor-pointer list-none text-[13px] text-muted marker:hidden [&::-webkit-details-marker]:hidden" hidden={noInput}><span class="group-open:hidden">{tr('app.showFiles')}</span><span class="hidden group-open:inline">{tr('app.hideFiles')}</span></summary>
+        <ul data-files class="grid gap-2"></ul>
+      </details>
+      <div data-workspace class:list={['empty:hidden', !noInput && 'mt-4']}></div>
+    </div>
+
+    <aside class="rounded-[18px] border border-hairline p-4 sm:p-5 lg:sticky lg:top-20 lg:self-start">
+      <ToolOptions tool={t} />
+      <div data-panel class="mt-5 grid gap-3 empty:hidden"></div>
+      <div class="mt-6 grid gap-3">
+        <button type="button" data-run class="btn btn-primary btn-lg w-full">
+          {verb}
+          <Icon name="ph:arrow-right" class="size-5" />
+        </button>
+        <div data-progress hidden class="grid gap-2" role="status" aria-live="polite">
+          <div class="h-1.5 overflow-hidden rounded-full bg-parchment">
+            <div data-bar class="h-full w-0 rounded-full bg-primary transition-[width] duration-300"></div>
+          </div>
+          <p data-progress-label class="text-[13px] text-muted">{tr('app.working')}</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Done: results -->
+  <div data-stage="done" hidden class="rounded-[18px] bg-parchment p-4 sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="grid size-10 place-items-center rounded-full bg-success-soft text-success"><Icon name="ph:check" class="size-5" /></span>
+        <div>
+          <h2 class="text-[19px] font-semibold" data-done-title>{tr('app.done')}</h2>
+          <p class="text-[13px] text-muted" data-done-sub></p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-zip hidden class="btn btn-primary">
+          <Icon name="ph:file-zip" class="size-5" /> {tr('app.zip')}
+        </button>
+        <button type="button" data-back class="btn btn-ghost">{tr('app.back')}</button>
+        <button type="button" data-reset class="btn px-4 text-primary hover:bg-canvas">{tr('app.new')}</button>
+      </div>
+    </div>
+    <div data-compare hidden class="mt-5"></div>
+    <ul data-results class="mt-5 grid gap-2"></ul>
+    <div data-rate class="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] text-muted">
+      <span data-rate-q>{tr('app.rateQ')}</span>
+      <span role="radiogroup" aria-label={tr('app.rateQ')} class="flex">
+        {
+          [1, 2, 3, 4, 5].map((n) => (
+            <button type="button" role="radio" aria-checked="false" aria-label={tr('app.rateStar', { n })} data-star={n} class="rate-star grid size-7 place-items-center rounded-full text-hairline-strong hover:text-[#f5a524] disabled:cursor-default">
+              <Icon name="ph:star-fill" class="size-[18px]" />
+            </button>
+          ))
+        }
+      </span>
+      <span data-rate-thanks hidden class="text-success">{tr('app.rateThanks')}</span>
+    </div>
+  </div>
+
+  <div data-error hidden role="alert" class="mt-3 flex items-start gap-3 rounded-pearl bg-danger-soft p-4 text-[15px] text-danger">
+    <Icon name="ph:warning-circle" class="mt-0.5 size-5 shrink-0" />
+    <p data-error-text></p>
+  </div>
+  <p class="sr-only" aria-live="polite" data-live></p>
+  <IconTemplates />
+</section>
+
+<script>
+  import { mountToolApp } from '../../scripts/tool-app';
+  const root = document.getElementById('tool-app');
+  if (root) mountToolApp(root);
+</script>

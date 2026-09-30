@@ -1,0 +1,135 @@
+---
+import { Icon } from 'astro-icon/components';
+import { getLangFromUrl, localizePath, useTranslations } from '../../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+<div id="quick" class="rounded-[28px] border border-hairline bg-canvas p-3 shadow-[0_24px_60px_-30px_rgb(0_40_100/0.25)] sm:p-4">
+  <div class="grid gap-4 sm:grid-cols-[1.05fr_1fr]">
+    <label
+      data-q-drop
+      class="relative grid aspect-[4/5] cursor-pointer place-items-center overflow-hidden rounded-[20px] border-2 border-dashed border-hairline-strong bg-parchment text-center transition-colors hover:border-primary data-[over=true]:border-primary data-[over=true]:bg-primary-soft data-[has=true]:border-0 sm:aspect-auto sm:min-h-[340px]"
+    >
+      <input type="file" accept="image/*,.heic,.heif,.tif,.tiff,.svg" class="sr-only" data-q-input />
+      <span data-q-empty class="grid justify-items-center gap-3 px-6">
+        <span class="cat-icon cat-image size-14 rounded-[16px]"><Icon name="ph:image" class="size-7" /></span>
+        <span class="text-[15px] font-semibold text-ink">{t('quick.drop')}</span>
+        <span class="text-[13px] text-muted">{t('quick.stays')}</span>
+      </span>
+      <img data-q-img alt={t('quick.alt')} hidden class="absolute inset-0 size-full object-cover" />
+    </label>
+
+    <div class="flex flex-col p-1 sm:py-2 sm:pr-2">
+      <h2 class="text-[24px] leading-tight tracking-display">{t('quick.title')}</h2>
+      <p class="mt-1 text-[14px] text-muted">{t('quick.lead')}</p>
+
+      <dl class="mt-6 grid grid-cols-2 divide-x divide-hairline">
+        <div class="pr-4">
+          <dt class="text-[13px] text-muted">{t('quick.before')}</dt>
+          <dd data-q-before class="mt-1 text-[26px] font-semibold tracking-display text-ink">--</dd>
+        </div>
+        <div class="pl-4">
+          <dt class="text-[13px] text-muted">{t('quick.after')}</dt>
+          <dd data-q-after class="mt-1 text-[26px] font-semibold tracking-display text-primary">--</dd>
+        </div>
+      </dl>
+
+      <label class="mt-6 block">
+        <span class="sr-only">{t('quick.quality')}</span>
+        <input data-q-quality type="range" min="20" max="95" value="72" class="w-full accent-(--primary)" />
+        <span class="mt-1 flex justify-between text-[12px] text-muted"><span>{t('quick.smaller')}</span><span>{t('quick.better')}</span></span>
+      </label>
+
+      <div class="mt-auto grid gap-2 pt-6">
+        <button type="button" data-q-choose class="btn btn-primary w-full">
+          <Icon name="ph:upload-simple" class="size-5" />
+          <span data-q-choose-label data-again={t('quick.chooseAnother')}>{t('quick.choose')}</span>
+        </button>
+        <button type="button" data-q-download hidden class="btn btn-ghost w-full">
+          <Icon name="ph:download-simple" class="size-5" /> {t('quick.download')}
+        </button>
+        <p class="text-center text-[12px] text-muted">
+          {t('quick.exact')} <a href={localizePath('/compress-image-to-50kb', lang)} class="text-primary hover:underline">{t('quick.toKb')}</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { baseName, dims, drawTo, formatBytes, loadImage, resample, toBlob } from '../../lib/image';
+  import { downloadBlob } from '../../lib/download';
+  import { isImageKind, sniff } from '../../lib/decode';
+
+  const root = document.getElementById('quick')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const input = $<HTMLInputElement>('[data-q-input]');
+  const drop = $('[data-q-drop]');
+  const img = $<HTMLImageElement>('[data-q-img]');
+  const quality = $<HTMLInputElement>('[data-q-quality]');
+  const dl = $<HTMLButtonElement>('[data-q-download]');
+  let source: HTMLCanvasElement | null = null;
+  let file: File | null = null;
+  let out: Blob | null = null;
+  let url = '';
+  let job = 0;
+
+  async function encode() {
+    if (!source || !file) return;
+    const id = ++job;
+    $('[data-q-after]').textContent = '...';
+    const blob = await toBlob(source, 'image/jpeg', Number(quality.value) / 100);
+    if (id !== job) return;
+    out = blob;
+    $('[data-q-after]').textContent = formatBytes(blob.size);
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(blob);
+    img.src = url;
+    img.hidden = false;
+    dl.hidden = false;
+  }
+
+  async function take(f: File) {
+    // Judge by content, not the name: HEIC photos often arrive with no type at all.
+    if (!isImageKind(await sniff(f))) return;
+    file = f;
+    const bmp = await loadImage(f);
+    const { w, h } = dims(bmp);
+    // Cap very large photos for a snappy preview; 4000 px keeps phone photos at full size.
+    const s = Math.min(1, 4000 / Math.max(w, h));
+    source = s < 1 ? resample(bmp, w * s, h * s, '#fff') : drawTo(bmp, w, h, { bg: '#fff' });
+    $('[data-q-before]').textContent = formatBytes(f.size);
+    $('[data-q-empty]').hidden = true;
+    drop.dataset.has = 'true';
+    const label = $('[data-q-choose-label]');
+    label.textContent = label.dataset.again!;
+    await encode();
+  }
+
+  input.addEventListener('change', () => input.files?.[0] && take(input.files[0]));
+  $('[data-q-choose]').addEventListener('click', () => input.click());
+  let t: number | undefined;
+  quality.addEventListener('input', () => {
+    clearTimeout(t);
+    t = window.setTimeout(encode, 120);
+  });
+  dl.addEventListener('click', () => out && file && downloadBlob(out, `${baseName(file.name)}-compressed.jpg`));
+  ['dragenter', 'dragover'].forEach((e) =>
+    drop.addEventListener(e, (ev) => {
+      ev.preventDefault();
+      drop.dataset.over = 'true';
+    }),
+  );
+  ['dragleave', 'drop'].forEach((e) =>
+    drop.addEventListener(e, (ev) => {
+      ev.preventDefault();
+      drop.dataset.over = 'false';
+    }),
+  );
+  drop.addEventListener('drop', (e) => {
+    const f = (e as DragEvent).dataTransfer?.files?.[0];
+    if (f) take(f);
+  });
+</script>

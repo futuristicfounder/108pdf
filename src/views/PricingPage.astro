@@ -1,0 +1,52 @@
+---
+import { Icon } from 'astro-icon/components';
+import Layout from '../layouts/Layout.astro';
+import Faq from '../components/Faq.astro';
+import { freeCount } from '../data/tools';
+import { getLangFromUrl, useTranslatedPath, useTranslations } from '../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const lp = useTranslatedPath(lang);
+
+const free = [t('pricing.f1', { n: freeCount }), t('pricing.f2'), t('pricing.f3'), t('pricing.f4'), t('pricing.f5'), t('pricing.f6')];
+const faqs = ([1, 2, 3, 4] as const).map((i) => ({ q: t(`pricing.faq${i}q`), a: t(`pricing.faq${i}a`) }));
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<Layout title={t('pricing.title')} description={t('pricing.description', { n: freeCount })} path="/pricing" jsonLd={jsonLd}>
+  <section class="container-page pt-14 text-center sm:pt-20">
+    <h1 class="text-[40px] leading-[1.05] tracking-display sm:text-[56px]">{t('pricing.h1a')}<br /><span class="text-primary">{t('pricing.h1b')}</span></h1>
+    <p class="mx-auto mt-4 max-w-[52ch] text-[18px] text-muted">{t('pricing.lead')}</p>
+  </section>
+
+  <section class="container-page mt-12 grid max-w-[920px] gap-4 md:grid-cols-2" aria-label={t('pricing.plans')}>
+    <div class="flex flex-col rounded-[24px] border border-hairline p-7 sm:p-8">
+      <h2 class="text-[22px] font-semibold">{t('pricing.free')}</h2>
+      <p class="mt-4 flex items-baseline gap-1"><span class="text-[44px] font-semibold tracking-display">₹0</span><span class="text-muted">{t('pricing.forever')}</span></p>
+      <p class="mt-2 text-[15px] text-muted">{t('pricing.freeFor')}</p>
+      <ul class="mt-6 grid gap-3">
+        {free.map((f) => <li class="flex gap-3 text-[15px] text-ink-2"><Icon name="ph:check" class="mt-0.5 size-5 shrink-0 text-success" />{f}</li>)}
+      </ul>
+      <a href={lp('/tools')} class="btn btn-ghost btn-lg mt-8 w-full">{t('pricing.useFree')}</a>
+    </div>
+    <div class="flex flex-col rounded-[24px] bg-tile p-7 text-on-tile sm:p-8">
+      <div class="flex items-center justify-between">
+        <h2 class="text-[22px] font-semibold text-on-tile">{t('pricing.pro')}</h2>
+        <span class="rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-semibold">{t('pricing.soon')}</span>
+      </div>
+      <p class="mt-4 flex items-baseline gap-1"><span class="text-[44px] font-semibold tracking-display">₹149</span><span class="text-on-tile-muted">{t('pricing.perMonth')}</span></p>
+      <p class="mt-2 text-[15px] text-on-tile-muted">{t('pricing.perYear')}</p>
+      <p class="mt-6 flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3.5 text-[15px]"><Icon name="ph:hourglass-medium" class="size-5 shrink-0 text-link-on-tile" />{t('pricing.proSoon')}</p>
+      <a href={lp('/contact?topic=pro')} class="btn btn-primary btn-lg mt-8 w-full">{t('pricing.notify')}</a>
+    </div>
+  </section>
+
+  <section class="container-prose pt-20"><Faq faqs={faqs} /></section>
+</Layout>

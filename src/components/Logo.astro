@@ -1,0 +1,26 @@
+---
+import { getLangFromUrl, localizePath, useTranslations } from '../i18n/utils';
+
+interface Props {
+  class?: string;
+  size?: number;
+  /** Mascot plays the hop (and tab-icon) animation when clicked. Off for secondary placements like the footer. */
+  animated?: boolean;
+}
+const { class: cls = '', size = 34, animated = true } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+<span class:list={['inline-flex items-center gap-2.5', cls]}>
+  {
+    animated ? (
+      <button type="button" data-brand-trigger aria-label={t('logo.animate')} class="shrink-0 rounded-[10px]">
+        <img data-brand-logo src="/brand/assets/logo.svg" width={size} height={size} alt="" class="block drop-shadow-[0_0_0.5px_rgb(0_0_0/0.35)]" />
+      </button>
+    ) : (
+      <img src="/brand/assets/logo.svg" width={size} height={size} alt="" class="block shrink-0 drop-shadow-[0_0_0.5px_rgb(0_0_0/0.35)]" />
+    )
+  }
+  <a href={localizePath('/', lang)} class="rounded-md font-display text-[21px] font-semibold tracking-display text-ink" aria-label={t('logo.home')}>108<span class="text-primary">pdf</span></a>
+</span>

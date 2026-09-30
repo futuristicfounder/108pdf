@@ -1,0 +1,25 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// Static site served from dist/ (public/_headers and _redirects apply). The Worker in
+	// worker/index.ts only runs for paths with no matching file, i.e. /api/rate.
+	"name": "108pdf",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-09-26",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		"html_handling": "drop-trailing-slash",
+		"not_found_handling": "404-page",
+		"run_worker_first": ["/api/*"]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "108pdf-ratings",
+			"database_id": "9a54ae96-a422-4ee5-9f67-c442ddf9cf02"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
+}

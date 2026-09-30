@@ -1,0 +1,132 @@
+---
+import type { Tool } from '../../data/types';
+import Segmented from './Segmented.astro';
+import Field from './Field.astro';
+import { getLangFromUrl, useTranslations } from '../../i18n/utils';
+
+/* Options for the img-edit engine. The preset's `op` decides which controls appear. */
+
+interface Props {
+  tool: Tool;
+}
+const { tool: t } = Astro.props;
+const tr = useTranslations(getLangFromUrl(Astro.url));
+const p = t.preset ?? {};
+const op = p.op ?? '';
+const d = (k: string, v: string | number) => (p.defaults?.[k] as string | number | undefined) ?? v;
+const formatOps = ['grayscale', 'bw', 'invert', 'sepia', 'adjust', 'sharpen', 'blur', 'pixelate', 'motion', 'pixelart', 'border'];
+---
+
+<input type="hidden" name="op" value={op} />
+
+{op === 'bw' && <Field name="threshold" label={tr('opt.threshold')} type="range" value={d('threshold', 128)} min={1} max={254} step={1} help={tr('opt.thresholdHelp')} />}
+
+{
+  op === 'adjust' && (
+    <>
+      <Field name="brightness" label={tr('opt.brightness')} type="range" value={d('brightness', 0)} min={-100} max={100} step={1} />
+      <Field name="contrast" label={tr('opt.contrast')} type="range" value={d('contrast', 0)} min={-100} max={100} step={1} />
+      <Field name="saturation" label={tr('opt.saturation')} type="range" value={d('saturation', 0)} min={-100} max={100} step={1} />
+      <Field name="warmth" label={tr('opt.warmth')} type="range" value={d('warmth', 0)} min={-100} max={100} step={1} />
+    </>
+  )
+}
+
+{op === 'sharpen' && <Field name="amount" label={tr('opt.strength')} type="range" value={d('amount', 100)} min={10} max={300} step={5} suffix="%" />}
+
+{op === 'blur' && <Field name="radius" label={tr('opt.blurAmount')} type="range" value={d('radius', 8)} min={1} max={80} step={1} suffix=" px" />}
+
+{op === 'pixelate' && <Field name="block" label={tr('opt.blockSize')} type="range" value={d('block', 16)} min={2} max={100} step={1} suffix=" px" />}
+
+{
+  op === 'motion' && (
+    <>
+      <Field name="distance" label={tr('opt.distance')} type="range" value={d('distance', 30)} min={2} max={200} step={1} suffix=" px" />
+      <Segmented
+        name="angle"
+        label={tr('opt.direction')}
+        value={d('angle', 0)}
+        options={[
+          { value: 0, label: '↔' },
+          { value: 90, label: '↕' },
+          { value: 45, label: '⤢' },
+          { value: 135, label: '⤡' },
+        ]}
+      />
+    </>
+  )
+}
+
+{
+  op === 'pixelart' && (
+    <>
+      <Field name="block" label={tr('opt.pixelSize')} type="range" value={d('block', 12)} min={2} max={60} step={1} suffix=" px" />
+      <Field name="levels" label={tr('opt.colours')} type="range" value={d('levels', 6)} min={2} max={16} step={1} />
+    </>
+  )
+}
+
+{
+  op === 'border' && (
+    <>
+      <Field name="size" label={tr('opt.borderWidth')} value={d('size', 20)} min={1} max={1000} step={1} suffix="px" />
+      <Field name="color" label={tr('opt.colour')} type="color" value={d('color', '#ffffff')} />
+    </>
+  )
+}
+
+{op === 'round' && <Field name="radiusPct" label={tr('opt.cornerRadius')} type="range" value={d('radiusPct', 12)} min={1} max={50} step={1} suffix="%" help={tr('opt.roundHelp')} />}
+
+{
+  op === 'pad' && (
+    <>
+      <Segmented
+        name="aspect"
+        label={tr('opt.ratio')}
+        value={d('aspect', '1:1')}
+        options={[
+          { value: '', label: tr('opt.original') },
+          { value: '1:1', label: tr('opt.square') },
+          { value: '4:5', label: '4:5' },
+          { value: '9:16', label: '9:16' },
+          { value: '16:9', label: '16:9' },
+          { value: '3:4', label: '3:4' },
+          { value: '4:3', label: '4:3' },
+        ]}
+      />
+      <Segmented
+        name="bg"
+        label={tr('opt.background')}
+        value={d('bg', 'white')}
+        options={[
+          { value: 'white', label: tr('opt.white') },
+          { value: 'black', label: tr('opt.black') },
+          { value: 'blur', label: tr('opt.blurred') },
+          { value: 'transparent', label: tr('opt.transparent') },
+          { value: 'color', label: tr('opt.colour') },
+        ]}
+      />
+      <Field name="color" label={tr('opt.colour')} type="color" value={d('color', '#0066cc')} showIf="bg=color" />
+      <Field name="zoom" label={tr('opt.photoSize')} type="range" value={d('zoom', 100)} min={10} max={100} step={1} suffix="%" />
+      <input type="hidden" name="outW" value={d('outW', '')} />
+    </>
+  )
+}
+
+{
+  formatOps.includes(op) && (
+    <Segmented
+      name="format"
+      label={tr('opt.format')}
+      value={d('format', 'keep')}
+      options={[
+        { value: 'keep', label: tr('opt.same') },
+        { value: 'jpeg', label: 'JPG' },
+        { value: 'png', label: 'PNG' },
+        { value: 'webp', label: 'WebP' },
+      ]}
+    />
+  )
+}
+
+<p class="text-[13px] text-muted">{tr('opt.previewNote')}</p>
