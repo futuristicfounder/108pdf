@@ -151,8 +151,8 @@ const en = {
   'quick.toKb': 'Compress to KB',
 
   // Tools directory
-  'tools.title': 'All Free PDF, Image & Exam Photo Tools | 108pdf',
-  'tools.description': 'Browse {n}+ free tools to merge, compress and convert PDFs, compress images to exact KB, and resize exam photos. No upload, no sign-up.',
+  'tools.title': 'All Free PDF, Image & Exam Photo Tools Online | 108pdf',
+  'tools.description': 'Browse {n}+ free online tools to merge, compress and convert PDFs, compress images to exact KB and resize exam photos. No upload, no sign-up. Find yours now!',
   'tools.h1a': 'All tools.',
   'tools.h1b': '{n} free, no sign-up.',
   'tools.lead': 'Filter by category, search, or star the ones you use most.',
@@ -565,7 +565,7 @@ const en = {
 
   // Pricing
   'pricing.title': 'Pricing: 108pdf Is Free Forever, Pro Plan Coming Soon',
-  'pricing.description': 'All {n} browser tools on 108pdf are free forever, with no sign-up, watermark or upload. A Pro plan with extra features is coming soon.',
+  'pricing.description': 'All {n} browser tools on 108pdf are free forever, with no sign-up, watermark or upload. A Pro plan with power features is coming soon. See what is inside.',
   'pricing.h1a': 'Free for everyday tasks.',
   'pricing.h1b': 'Pro when you need more.',
   'pricing.lead': 'Everything that runs in your browser is free. A Pro plan is coming soon.',

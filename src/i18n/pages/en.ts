@@ -7,7 +7,7 @@ import type { PagesCopy } from './types';
 const pages: PagesCopy = {
   about: {
     title: 'About 108pdf: Private, Fast, Free Online File Tools',
-    description: '108pdf builds free PDF and image tools that run in your browser, so your documents and photos never leave your device. Free, fast and private.',
+    description: '108pdf builds free PDF and image tools that run entirely in your browser, so your documents and photos never leave your device. Fast, private, no sign-up ever.',
     h1: 'About 108pdf',
     html: `<p>108pdf is a set of {n} free tools for the small file jobs that eat up your day: getting a photo under 50KB for an exam form, merging certificates into one PDF, or turning a screenshot into a JPG.</p>
 <h2>Why we built it</h2>
@@ -20,7 +20,7 @@ const pages: PagesCopy = {
   },
   privacy: {
     title: 'Privacy Policy: Your Files Never Leave Your Device | 108pdf',
-    description: 'How 108pdf handles your data. Files are processed in your browser and never uploaded to our servers. No accounts, no tracking of your documents.',
+    description: 'How 108pdf handles your data: files are processed in your browser and never uploaded to our servers. No accounts, no tracking of your files. Read the details.',
     h1: 'Privacy policy',
     updated: '29 September 2026',
     html: `<p><strong>The short version:</strong> the files you open in 108pdf tools are processed by your own browser on your own device. They are not uploaded to 108pdf servers.</p>
@@ -39,8 +39,8 @@ const pages: PagesCopy = {
 <p>Questions about privacy? <a href="{contact}">Contact us</a>.</p>`,
   },
   terms: {
-    title: 'Terms of Use for 108pdf Free PDF & Image Tools',
-    description: "The terms for using 108pdf's free online PDF, image and exam photo tools: what you may do, what we promise, and how files stay on your device.",
+    title: 'Terms of Use: 108pdf Free PDF & Image Tools | 108pdf',
+    description: "The terms for using 108pdf's free online PDF, image and exam photo tools: what you may do, what we promise, and how files stay on your device. Plain English.",
     h1: 'Terms of use',
     updated: '29 September 2026',
     html: `<p>By using 108pdf.com you agree to these terms. If you do not agree, please do not use the site.</p>
@@ -54,8 +54,8 @@ const pages: PagesCopy = {
 <p>We may update these terms. The date at the top shows the latest version.</p>`,
   },
   contact: {
-    title: 'Contact 108pdf: Report a Bug or Suggest a Tool',
-    description: 'Report a problem, suggest a new PDF or image tool, or ask about 108pdf Pro. We read every message and usually reply within two working days.',
+    title: 'Contact Us: Report a Bug or Suggest a Tool | 108pdf',
+    description: 'Report a problem, suggest a new PDF or image tool, or ask about 108pdf Pro. We read every message and usually reply within two working days. Get in touch today.',
     h1: 'Contact us',
     intro: 'Found a bug, need a preset for your exam, or want early access to Pro? Write to us and we usually reply within two working days.',
     detailsH: 'Helpful details to include',
